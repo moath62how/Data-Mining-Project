@@ -27,10 +27,15 @@ from config import PASS_THRESHOLD, TARGET_CLASS, TARGET_GRADE
 
 
 def add_performance_label(df: pd.DataFrame) -> pd.DataFrame:
-    """Return a copy with the binary Pass/Fail target derived from G3."""
+    """
+    Return a copy with the binary Pass/Fail target derived from G3.
+    A missing G3 gives a missing label (never a guessed one).
+    """
     result = df.copy()
-    result[TARGET_CLASS] = np.where(result[TARGET_GRADE] >= PASS_THRESHOLD,
-                                    "Pass", "Fail")
+    label = pd.Series(np.where(result[TARGET_GRADE] >= PASS_THRESHOLD, "Pass", "Fail"),
+                      index=result.index, dtype=object)
+    label[result[TARGET_GRADE].isna()] = np.nan
+    result[TARGET_CLASS] = label
     return result
 
 

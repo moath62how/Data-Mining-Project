@@ -29,6 +29,32 @@ PROCESSED_DIR = OUTPUT_DIR / "processed_data"
 CHARTS_DIR = OUTPUT_DIR / "charts"
 REPORTS_DIR = OUTPUT_DIR / "reports"
 
+# Data variants. "original" is the published UCI data (default). "noisy" is a
+# generated copy with injected missing values, outliers and formatting errors
+# (tools/inject_noise.py) used to demonstrate the cleaning step. Each variant
+# writes to its own output folder so results never overwrite each other.
+DATA_VARIANTS = {
+    "original": {"data_dir": DATA_DIR, "output_dir": PROJECT_ROOT / "outputs"},
+    "noisy": {"data_dir": DATA_DIR / "noisy", "output_dir": PROJECT_ROOT / "outputs_noisy"},
+}
+ACTIVE_VARIANT = "original"
+
+
+def use_data_variant(name: str) -> None:
+    """Point the input files and output folders at one data variant."""
+    global ACTIVE_VARIANT, MATH_FILE, PORTUGUESE_FILE
+    global OUTPUT_DIR, PROCESSED_DIR, CHARTS_DIR, REPORTS_DIR
+    if name not in DATA_VARIANTS:
+        raise ValueError(f"Unknown data variant '{name}'. Choose from {list(DATA_VARIANTS)}.")
+    variant = DATA_VARIANTS[name]
+    ACTIVE_VARIANT = name
+    MATH_FILE = variant["data_dir"] / "student-mat.csv"
+    PORTUGUESE_FILE = variant["data_dir"] / "student-por.csv"
+    OUTPUT_DIR = variant["output_dir"]
+    PROCESSED_DIR = OUTPUT_DIR / "processed_data"
+    CHARTS_DIR = OUTPUT_DIR / "charts"
+    REPORTS_DIR = OUTPUT_DIR / "reports"
+
 # --------------------------------------------------------------------------- #
 # Column definitions (from the UCI codebook, student.txt)
 # --------------------------------------------------------------------------- #

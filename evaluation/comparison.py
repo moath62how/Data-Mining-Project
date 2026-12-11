@@ -291,6 +291,8 @@ def build_classification_report(scenario_results: dict, split_info: dict) -> str
              f"  Split: grouped + stratified, train {split_info['train_size']} / "
              f"test {split_info['test_size']} records "
              f"(test share {split_info['test_share']:.1%}), random_state = 42.\n"
+             f"  Records excluded because G3 is missing: "
+             f"{split_info.get('excluded_unlabeled', 0)}\n"
              "  A student's Math and Portuguese records are always on the same side\n"
              f"  (students shared between train and test: {split_info['groups_shared']}).\n"
              "  Class distribution (Fail / Pass):\n")

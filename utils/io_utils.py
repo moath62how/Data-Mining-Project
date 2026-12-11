@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from config import CHARTS_DIR, PROCESSED_DIR, REPORTS_DIR
+import config
 
 REPORT_WIDTH = 78
 
 
 def ensure_output_dirs() -> None:
     """Create every output directory if it does not exist yet."""
-    for directory in (PROCESSED_DIR, CHARTS_DIR, REPORTS_DIR):
+    for directory in (config.PROCESSED_DIR, config.CHARTS_DIR, config.REPORTS_DIR):
         directory.mkdir(parents=True, exist_ok=True)
 
 
@@ -32,9 +32,9 @@ def print_info(message: str) -> None:
 
 def save_dataframe(df: pd.DataFrame, filename: str, index: bool = False) -> Path:
     """Save a DataFrame as CSV inside outputs/processed_data/."""
-    path = PROCESSED_DIR / filename
+    path = config.PROCESSED_DIR / filename
     df.to_csv(path, index=index)
-    print_info(f"Saved {path.relative_to(PROCESSED_DIR.parent.parent)}")
+    print_info(f"Saved {path.relative_to(config.PROJECT_ROOT)}")
     return path
 
 
@@ -57,7 +57,7 @@ def df_to_text(df: pd.DataFrame, float_format: str = "{:.4f}", index: bool = Tru
 
 def write_report(filename: str, content: str) -> Path:
     """Write a text report inside outputs/reports/."""
-    path = REPORTS_DIR / filename
+    path = config.REPORTS_DIR / filename
     path.write_text(content.rstrip() + "\n", encoding="utf-8")
-    print_info(f"Saved {path.relative_to(REPORTS_DIR.parent.parent)}")
+    print_info(f"Saved {path.relative_to(config.PROJECT_ROOT)}")
     return path

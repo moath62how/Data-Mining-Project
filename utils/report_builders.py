@@ -5,6 +5,7 @@ All numbers come from the results passed in at run time.
 
 import pandas as pd
 
+import config
 from config import PRIMARY_SCENARIO
 from preprocessing.data_transformation import describe_encoding
 from utils.io_utils import banner, df_to_text, section
@@ -93,10 +94,15 @@ def build_final_summary(context: dict) -> str:
     c = context
     text = banner("FINAL PROJECT SUMMARY - STUDENT PERFORMANCE DATA MINING")
     text += section("Data")
-    text += (f"  Math {c['integration']['math_shape']} + Portuguese "
+    text += (f"  Data variant: {c['variant']}\n"
+             f"  Math {c['integration']['math_shape']} + Portuguese "
              f"{c['integration']['portuguese_shape']} -> integrated "
              f"{c['integration']['integrated_shape']}\n"
-             f"  Records removed by cleaning: {c['records_removed']}\n"
+             f"  Records removed by cleaning: {c['records_removed']} (exact duplicates)\n"
+             f"  Missing cells after cleaning (imputed in pipelines): "
+             f"{c['missing_after_cleaning']}\n"
+             f"  Records excluded from classification (missing G3): "
+             f"{c['excluded_unlabeled']}\n"
              f"  Fail rate: {c['fail_rate']:.1%} overall\n")
 
     text += section("Preprocessing")
@@ -131,9 +137,10 @@ def build_final_summary(context: dict) -> str:
         text += f"  Best ({key}, {tag}): {verdict}\n"
 
     text += section("Outputs")
-    text += (f"  Charts: {c['n_charts']} PNG files in outputs/charts/\n"
-             f"  Processed data: {c['n_data_files']} CSV files in outputs/processed_data/\n"
-             "  Reports: outputs/reports/ (see optimal_algorithm_analysis.txt for the\n"
+    out = config.OUTPUT_DIR.name
+    text += (f"  Charts: {c['n_charts']} PNG files in {out}/charts/\n"
+             f"  Processed data: {c['n_data_files']} CSV files in {out}/processed_data/\n"
+             f"  Reports: {out}/reports/ (see optimal_algorithm_analysis.txt for the\n"
              "  full evidence and recommendation)\n"
              f"  Run time: {c['runtime']:.1f} seconds\n")
     return text

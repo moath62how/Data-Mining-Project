@@ -1,0 +1,127 @@
+VOICE NOTES FROM THE TA - SUMMARY AND ACTION PLAN
+=================================================
+Source: two WhatsApp voice notes (11 Dec 2026, 6:14 PM - 6 min, and 6:22 PM - 2 min).
+Transcribed automatically from Egyptian Arabic; the full transcripts are in
+"Voice notes transcripts.txt". Automatic transcription can mishear words, so
+check anything unclear against the audio.
+
+
+VOICE NOTE 1 (6:14 PM) - Practical exam and what is required
+--------------------------------------------------------------
+1. Practical exam: the coming Saturday and Sunday, split over two days so
+   that not everyone comes on the same day. If you cannot come on one day,
+   come on the other. Do not arrive late; do not come at 4-5 pm.
+   (Today is Friday 11 Dec, so "the coming Saturday and Sunday" is probably
+   12-13 Dec. Confirm the dates.)
+
+2. Registration Google Form:
+   - The IS section leader and the CS section leader each create a Google Form.
+   - ONE member per team fills it in with:
+       * the names of all team members
+       * the group / section
+       * the dataset name (so that two teams do not use the same dataset)
+       * the day the team will come (Saturday or Sunday)
+   - The leaders send the results to the TA, who then publishes a time slot
+     for every team.
+
+3. What the project must contain:
+   - Use any dataset.
+   - If the dataset has no problems, INTRODUCE problems yourselves: delete some
+     cells (in Excel or by code) to create missing values, and add very large
+     numbers to create outliers. Then solve these problems, as in the sections.
+     If the dataset already has missing values or outliers, solve them.
+   - Apply the algorithms from the section code and state which algorithm
+     gave the best results.
+   - Do not bring a dataset where 3-4 algorithms only reach 40-50% accuracy:
+     that means something is wrong (change the dataset or improve the work).
+
+4. Bonus marks: anything new that was not in the section code earns extra
+   marks, as long as you understand it. Examples: new charts, ranking features
+   by importance, algorithms not explained in the section, a comparison
+   between the algorithms. Without extras you still get good marks; extras
+   are how you get full marks.
+
+5. Printed documentation (handed to the exam control office as proof of work):
+   - A short printed document: where the dataset comes from, number of rows
+     and columns, screenshots of the code you ran, and the model results
+     (accuracy etc.).
+   - The TA will send a cover sheet. Edit it (course name, etc.), add a table
+     at the top, and put it as the first page, with your names on it.
+   - Put all the printed pages in a plastic "capsule" file folder. It is kept
+     in the office until graduation, in case of grade problems.
+   - The printout is used during the discussion and then sent to control.
+     Dr. Asmaa may also look at it.
+
+
+VOICE NOTE 2 (6:22 PM) - Documentation is mandatory
+----------------------------------------------------
+1. The documentation for the practical is very important. Dr. Mohamed
+   Abdallah called and stressed it. The TA says it is "more important than
+   the exam itself": last term there was a problem at the control office and
+   students without papers had problems with their grades.
+
+2. The TA will forward the template file again. If you edit it, send your
+   edited version to the TA for approval before printing, so every team
+   follows the same format.
+
+3. Changes to make on the first page (template):
+   - At the top: the course name.
+   - The exam date from the official schedule.
+   - Complete the remaining information at the top.
+   - Replace the placeholder word with a TABLE containing the team members'
+     names and the dataset name.
+
+4. After the first page, print:
+   - a short description of the dataset (what it is, its source, description),
+   - screenshots of the code running,
+   - at the end: "the best algorithm was X".
+
+5. Each student's grade will be written on it and it is delivered to control
+   inside the capsule file. (The TA apologises for the printing cost.)
+
+
+WHAT OUR TEAM HAS TO DO
+=======================
+Status of our project against the requirements:
+  [done] Dataset: UCI Student Performance (Math + Portuguese, 1,044 records,
+         33 columns + course).
+  [done] Introduce and solve problems: the original data had no missing values,
+         so tools/inject_noise.py adds missing values, outliers (e.g. age 45,
+         G3 = 40), wrong text and duplicates. `python main.py --data noisy`
+         cleans them and the report proves every injected problem was detected
+         (outputs_noisy/reports/data_cleaning_report.txt and chart
+         01b_outliers_before_after.png). This is exactly what the TA asked for.
+  [done] Algorithms + best one: Decision Tree vs Naive Bayes, K-Means vs
+         Hierarchical, with the winner chosen from the results.
+  [done] Accuracy is not 40-50%: Decision Tree 92.8%, Naive Bayes 86.6%
+         (main scenario).
+  [done] Bonus extras: clustering, PCA, feature importance, many charts,
+         Gini vs Entropy, McNemar test, grouped split, early-warning scenario.
+         Every member must understand the extras in their own part.
+
+To do, in order (URGENT: the exam may be tomorrow, Saturday 12 Dec):
+  1. Confirm the exam dates and whether our team is in the IS or CS section.
+  2. Contact your section leader (IS or CS) for the Google Form. One member
+     registers the team: the 7 names, the group, the dataset name
+     ("UCI Student Performance") and the day (Saturday or Sunday).
+     Agree on the day with the whole team first.
+  3. Documentation owner (Member 7 - Mostafa Yasser Mohamed Abdo):
+     a. Get the TA's template file.
+     b. Fill in the top: course name, official exam date, other information.
+     c. Replace the placeholder with a table: the 7 names + dataset name.
+     d. Send the edited template to the TA for approval BEFORE printing.
+  4. Prepare the short printed document (after the cover page):
+     - Dataset: UCI Machine Learning Repository, Student Performance;
+       395 + 649 = 1,044 rows; 33 columns (+ course); target G3 (Pass/Fail).
+     - Problems introduced and how they were solved (noisy run).
+     - Screenshots of the code running (main.py console output) and key charts.
+     - Final line: best classification algorithm = Decision Tree;
+       best clustering algorithm = K-Means
+       (from outputs/reports/optimal_algorithm_analysis.txt).
+  5. Print everything, write the names on the cover page, and put it in a
+     plastic capsule file folder.
+  6. Everyone: be able to explain your own part, including the extras.
+
+Open question to ask the TA: they mention screenshots "from Colab". Our
+project runs in VS Code with `python main.py`; confirm that screenshots from
+VS Code / the terminal are acceptable.

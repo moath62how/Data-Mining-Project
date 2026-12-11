@@ -69,7 +69,7 @@ def profile_clusters(original: pd.DataFrame, X: pd.DataFrame,
             "share": len(members) / len(original),
             "distinctive_features": [(name, float(value)) for name, value in top.items()],
             "mean_G3": float(members[TARGET_GRADE].mean()),
-            "fail_rate": float((members[TARGET_CLASS] == "Fail").mean()),
+            "fail_rate": float((members[TARGET_CLASS].dropna() == "Fail").mean()),
             "math_share": float((members[COURSE_COLUMN] == "Math").mean()),
         })
     return profiles

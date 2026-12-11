@@ -1,12 +1,15 @@
 ==============================================================================
            FINAL PROJECT SUMMARY - STUDENT PERFORMANCE DATA MINING            
 ==============================================================================
-Generated: 2026-12-11 17:49:24
+Generated: 2026-12-11 18:09:18
 
 Data
 ----
+  Data variant: original
   Math (395, 33) + Portuguese (649, 33) -> integrated (1044, 34)
-  Records removed by cleaning: 0
+  Records removed by cleaning: 0 (exact duplicates)
+  Missing cells after cleaning (imputed in pipelines): 0
+  Records excluded from classification (missing G3): 0
   Fail rate: 22.0% overall
 
 Preprocessing
@@ -34,8 +37,8 @@ with_prior_grades   Naive Bayes    0.8660       0.8043   0.7255    0.8184       
 
 Outputs
 -------
-  Charts: 27 PNG files in outputs/charts/
+  Charts: 28 PNG files in outputs/charts/
   Processed data: 18 CSV files in outputs/processed_data/
   Reports: outputs/reports/ (see optimal_algorithm_analysis.txt for the
   full evidence and recommendation)
-  Run time: 21.0 seconds
+  Run time: 26.5 seconds

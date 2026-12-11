@@ -15,13 +15,14 @@ from utils.io_utils import banner, df_to_text, section
 def analyze(df: pd.DataFrame) -> dict:
     """Compute descriptive statistics and simple outcome relationships."""
     numeric_cols = NUMERIC_FEATURES + ORDINAL_NUMERIC_FEATURES + GRADE_COLUMNS
-    fail = (df["performance"] == "Fail")
+    labeled = df[df["performance"].notna()]       # records with a known G3
+    fail = (labeled["performance"] == "Fail")
 
     correlation_with_g3 = (df[numeric_cols].corr()["G3"].drop("G3")
                            .sort_values(key=lambda s: -s.abs()))
 
     def fail_rate_by(column: str) -> pd.DataFrame:
-        grouped = df.groupby(column, observed=True)
+        grouped = labeled.groupby(column, observed=True)
         return pd.DataFrame({"records": grouped.size(),
                              "fail_rate": grouped["performance"].apply(
                                  lambda s: (s == "Fail").mean())})
@@ -35,6 +36,7 @@ def analyze(df: pd.DataFrame) -> dict:
                            for c in BINARY_FEATURES + NOMINAL_FEATURES}
     return {
         "shape": df.shape,
+        "missing_target": int(df["performance"].isna().sum()),
         "describe": df[numeric_cols].describe().T,
         "g3_by_course": df.groupby("course")["G3"].describe(),
         "performance_counts": df["performance"].value_counts(),
@@ -57,7 +59,9 @@ def build_analysis_report(results: dict, integration_info: dict) -> str:
              "(33 original + course + performance + 3 discretized bins)\n"
              f"  Records per course: {integration_info['rows_per_course']}\n"
              f"  Students present in both courses (UCI identity keys): "
-             f"{integration_info['cross_course_students']}\n")
+             f"{integration_info['cross_course_students']}\n"
+             f"  Records with missing G3 (no Pass/Fail label): {results['missing_target']}\n"
+             "  Statistics below ignore missing cells; fail rates use labelled records.\n")
 
     text += section("2. Descriptive statistics (numeric and ordinal features)")
     text += df_to_text(results["describe"], "{:.2f}") + "\n"

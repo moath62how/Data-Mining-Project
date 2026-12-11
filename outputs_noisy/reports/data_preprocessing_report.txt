@@ -1,0 +1,101 @@
+==============================================================================
+                          DATA PREPROCESSING REPORT                           
+==============================================================================
+Generated: 2026-12-11 18:09:46
+
+1. Data integration
+-------------------
+  Math: (395, 33), Portuguese: (649, 33)
+  Integrated (vertical pd.concat + course column): (1044, 34)
+  Records per course: {'Portuguese': 649, 'Math': 395}
+  Exact duplicate rows (with course): 0; ignoring course: 0
+  Students in both courses (UCI identity keys): 257 -> 506 records share identity keys with another record.
+  They are valid (different subject, different grades) and are all kept.
+
+2. Data transformation
+----------------------
+  Clustering preprocessor (fitted on all records, unsupervised):
+  Numeric / ordered integer scales (13): age, failures, absences, Medu, Fedu, traveltime, studytime, famrel, freetime, goout, Dalc, Walc, health
+  Ordinal text (1): famsize ['LE3', 'GT3']
+  Binary one-hot (12): school, sex, address, Pstatus, schoolsup, famsup, paid, activities, nursery, higher, internet, romantic
+  Nominal one-hot (4): Mjob, Fjob, reason, guardian
+  -> 43 encoded columns. Numeric/ordinal columns are
+     standardised (mean 0, std 1); one-hot columns stay 0/1.
+  Classification preprocessors live inside Pipelines and are fitted on
+  the training split only. Decision Tree: encoding without scaling.
+  Naive Bayes: encoding + StandardScaler. Unknown categories are ignored
+  (all-zero one-hot) and missing values are imputed (median / mode).
+
+3. Data reduction - feature selection (training data only)
+----------------------------------------------------------
+
+  Scenario 'with_prior_grades' (817 training records):
+  Mutual information with Pass/Fail (top 10):
+    G2           0.3345
+    G1           0.2663
+    failures     0.0557
+    absences     0.0322
+    higher       0.0248
+    course       0.0240
+    goout        0.0167
+    age          0.0150
+    Fedu         0.0118
+    Medu         0.0093
+  Lowest relevance (MI < 0.002, kept): ['internet', 'address', 'traveltime', 'romantic', 'health', 'sex', 'activities', 'Pstatus', 'schoolsup', 'famsize', 'famsup', 'nursery']
+  Redundant pairs (|Spearman rho| >= 0.90): none
+  Strongly related pairs (0.50 <= |rho| < 0.90, kept): G1-G2 (0.89), Dalc-Walc (0.64), Medu-Fedu (0.63)
+  Near-constant check (majority value share, top 3): higher 91.2%, Pstatus 88.2%, schoolsup 87.9%
+  Removed features: none (no feature met a removal rule)
+  Features passed to both classifiers: 33
+
+  Scenario 'early_warning' (817 training records):
+  Mutual information with Pass/Fail (top 10):
+    failures     0.0557
+    absences     0.0322
+    higher       0.0248
+    course       0.0240
+    goout        0.0167
+    age          0.0150
+    Fedu         0.0118
+    Medu         0.0093
+    reason       0.0081
+    Dalc         0.0072
+  Lowest relevance (MI < 0.002, kept): ['internet', 'address', 'traveltime', 'romantic', 'health', 'sex', 'activities', 'Pstatus', 'schoolsup', 'famsize', 'famsup', 'nursery']
+  Redundant pairs (|Spearman rho| >= 0.90): none
+  Strongly related pairs (0.50 <= |rho| < 0.90, kept): Dalc-Walc (0.64), Medu-Fedu (0.63)
+  Near-constant check (majority value share, top 3): higher 91.2%, Pstatus 88.2%, schoolsup 87.9%
+  Removed features: none (no feature met a removal rule)
+  Features passed to both classifiers: 31
+
+4. Data reduction - PCA (clustering feature matrix)
+---------------------------------------------------
+  Input: 43 standardised/encoded columns
+  PC1 explains 12.57%, PC2 10.64% (together 23.21%)
+  Components for 80% of variance: 15
+  Components for 90% of variance: 22
+  Components for 95% of variance: 28
+  Strongest loadings PC1: ['Walc', 'Dalc', 'goout', 'failures', 'studytime']
+  Strongest loadings PC2: ['Medu', 'Fedu', 'Walc', 'Dalc', 'goout']
+  Variance is spread over many components: no small set of directions
+  summarises the student profiles, so PCA is used for 2-D visualisation
+  and the clustering itself uses the full standardised feature space.
+
+5. Data discretization
+----------------------
+  performance = Fail if G3 < 10 else Pass (target for classification)
+
+  G3_band: equal-width (width 5 on the 0-20 scale)
+    edges: [0, 5, 10, 15, 21]
+    counts: {'Very low (0-4)': 55, 'Low (5-9)': 171, 'Good (10-14)': 596, 'Excellent (15-20)': 201}
+
+  age_group: equal-width (3 bins)
+    edges: [14.99, 17.33, 19.67, 22.0]
+    counts: {'15-17': 740, '18-19': 271, '20-22': 14}
+
+  absence_level: equal-frequency (quartiles -> 3 bins after merging duplicate edges)
+    edges: [0.0, 2.0, 6.0, 75.0]
+    counts: {'0-2': 545, '3-6': 253, '7-75': 232}
+
+  Purpose: bins make skewed or many-valued attributes easier to read and
+  to cross-tabulate with Pass/Fail (see data_analysis_report.txt). The
+  original numeric columns are preserved and are what the models use.

@@ -40,6 +40,8 @@ different subjects with different grades.
 ```text
 .
 ├── data/                         # original datasets (read only)
+│   └── noisy/                    # generated demo copy with injected noise + injection_log.csv
+├── tools/inject_noise.py         # creates data/noisy/ (missing values, outliers, ...)
 ├── preprocessing/
 │   ├── data_cleaning.py          # inspection, validity checks, documented handling
 │   ├── data_integration.py       # load, add `course`, vertical pd.concat
@@ -63,6 +65,7 @@ different subjects with different grades.
 │   ├── processed_data/           # exported CSV datasets and results
 │   ├── charts/                   # PNG figures
 │   └── reports/                  # text reports
+├── outputs_noisy/                # same structure, results of the noisy demo run
 ├── config.py                     # paths, seed, feature groups, palette
 ├── main.py                       # runs the full 19-step workflow
 ├── requirements.txt
@@ -91,14 +94,39 @@ python main.py
 ```
 
 The script creates the output folders, prints progress for each of the 19 steps, and
-finishes with a summary. A full run takes well under a minute on a laptop. Results are
+finishes with a summary.
+
+### Data-cleaning demo with injected noise
+
+The published dataset has no missing values, so the cleaning step has little to fix on
+it. To show cleaning at work, a noisy copy can be generated and run through the same
+pipeline:
+
+```bash
+python tools/inject_noise.py      # writes data/noisy/ (originals are not modified)
+python main.py --data noisy       # writes results to outputs_noisy/
+```
+
+`tools/inject_noise.py` uses a fixed seed. In each file it injects:
+
+* about 1.5% missing cells, a few of them in G3;
+* 12 impossible outliers, such as age 45, G3 = 40 or health = 10;
+* 4 non-numeric values (`?`, `unknown`);
+* 15 inconsistently written categories (`YES`, ` no `, `Gp`);
+* 4 invalid categories (`X`, `engineer`);
+* 5 duplicate rows.
+
+Every change is listed in `data/noisy/injection_log.csv`. The cleaning report
+(`outputs_noisy/reports/data_cleaning_report.txt`) compares what was detected with what
+was injected. Chart `01b_outliers_before_after.png` shows the outliers before and after
+cleaning. A full run takes well under a minute on a laptop. Results are
 reproducible because `random_state=42` is used everywhere.
 
 ## 6. Preprocessing techniques
 
 | Technique | What is done | Why |
 |---|---|---|
-| **Cleaning** | Checks shape, types, missing values, duplicates, whitespace, invalid categories and out-of-range values against the UCI codebook. Anything invalid is set to missing and reported; exact duplicates would be removed with logging. Records with G3 = 0 (all with zero absences) are kept and documented as real Fail outcomes. | Shows the data is valid without deleting real records. The original files are never modified. |
+| **Cleaning** | Checks shape and types, fixes text formatting (spaces and the letter case of categories), removes exact duplicates with logging, and sets non-numeric, invalid and out-of-range values (checked against the UCI codebook) to missing, reporting each one. Missing values are imputed inside the pipelines (median or most frequent value; fitted on training data only for classification). Records with a missing G3 cannot be labelled, so they are used for clustering but left out of classification. Records with G3 = 0 (all with zero absences) are kept and documented as real Fail outcomes. | Shows the data is valid without deleting real records. The original files are never modified. |
 | **Integration** | Adds `course` (Math / Portuguese) and stacks both files with `pd.concat`. Checks the row count, the duplicates and the cross-subject overlap. | Keeps one row per (student, subject) record, so nothing is lost. |
 | **Transformation** | One-hot encoding for nominal features (`handle_unknown="ignore"`), single 0/1 columns for binary features, an explicit ordinal order for `famsize`, and StandardScaler for scale-sensitive algorithms. Everything is built with `ColumnTransformer` and `Pipeline`. Clustering and classification use separate preprocessors. | Gives correct numeric input for each algorithm. For classification, the preprocessing is fitted on the training data only. |
 | **Reduction** | *Feature selection* on the training split only: mutual information with Pass/Fail, near-constant features and redundant pairs (\|ρ\| ≥ 0.9). *PCA* on the standardised clustering matrix: explained and cumulative variance plus a 2-D projection. A leakage-free PCA pipeline is fitted on the training split. | Shows which features matter and how the variance is spread. No test-set information is used. |
@@ -182,7 +210,9 @@ of date.
 * **Small test set** (~200 records): a few students change recall by several points.
   Repeated grouped CV or nested CV would give tighter estimates.
 * **Approximate student matching**: students are matched on the 13 UCI identity
-  attributes, as the dataset authors suggest. This is not a true student ID.
+  attributes, as the dataset authors suggest. This is not a true student ID. A missing
+  identity value (as in the noisy demo) prevents a match, so some cross-course pairs
+  are no longer kept on the same side of the split.
 * **Weak cluster structure**: survey-style categorical data rarely forms well-separated
   groups. Clustering methods for mixed data (k-prototypes, Gower distance) could be tried.
 * **Naive Bayes assumptions**: features are correlated and one-hot features are not

@@ -1,12 +1,13 @@
 ==============================================================================
            CLASSIFICATION COMPARISON: DECISION TREE vs NAIVE BAYES            
 ==============================================================================
-Generated: 2026-12-11 17:49:24
+Generated: 2026-12-11 18:09:18
 
 1. Evaluation design
 --------------------
   Target: performance (Fail: G3 < 10, Pass: G3 >= 10)
   Split: grouped + stratified, train 835 / test 209 records (test share 20.0%), random_state = 42.
+  Records excluded because G3 is missing: 0
   A student's Math and Portuguese records are always on the same side
   (students shared between train and test: 0).
   Class distribution (Fail / Pass):

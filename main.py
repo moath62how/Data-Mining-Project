@@ -3,7 +3,8 @@ Student Performance Analysis Using Data Mining
 ==============================================
 Entry point. Runs the complete workflow:
 
-    python main.py
+    python main.py                # original UCI data -> outputs/
+    python main.py --data noisy   # demo data with injected noise -> outputs_noisy/
 
 Steps: load -> inspect -> clean -> integrate -> transform -> reduce ->
 discretize -> analyse -> K-Means -> Hierarchical -> Decision Tree ->
@@ -11,6 +12,7 @@ Naive Bayes -> evaluate -> compare -> select optimal algorithms ->
 visualise -> export -> summary.
 """
 
+import argparse
 import sys
 import time
 import traceback
@@ -31,7 +33,7 @@ from evaluation.comparison import (build_classification_report,
                                    clustering_verdict_text, compare_classification,
                                    compare_clustering)
 from preprocessing.data_cleaning import (build_cleaning_report, clean_dataset,
-                                         inspect_dataset)
+                                         compare_with_injection_log, inspect_dataset)
 from preprocessing.data_discretization import discretize_features
 from preprocessing.data_integration import (assign_student_groups,
                                             integrate_datasets, load_raw_datasets)
@@ -70,6 +72,9 @@ def run_classification_scenario(key: str, scenario: dict, data: pd.DataFrame,
 def main() -> int:
     start = time.time()
     ensure_output_dirs()
+    print(f"Data variant: {config.ACTIVE_VARIANT} | inputs: "
+          f"{config.MATH_FILE.parent.relative_to(config.PROJECT_ROOT)}/ | outputs: "
+          f"{config.OUTPUT_DIR.relative_to(config.PROJECT_ROOT)}/")
     plots.setup_style()
     chart_paths = []
 
@@ -96,8 +101,20 @@ def main() -> int:
                    f"G3=0 records kept: {log['anomalies']['g3_zero_count']}")
     save_dataframe(math_clean, "math_cleaned.csv")
     save_dataframe(portuguese_clean, "portuguese_cleaned.csv")
+    for log in (math_log, portuguese_log):
+        print_info(f"{log['name']}: formatting fixes {sum(log['formatting_fixed'].values())}, "
+                   f"duplicates removed {log['duplicates_removed']}, non-numeric "
+                   f"{sum(log['non_numeric'].values())}, invalid categories "
+                   f"{sum(v['cells'] for v in log['invalid_categories'].values())}, "
+                   f"out-of-range {sum(v['cells'] for v in log['out_of_range'].values())}, "
+                   f"missing cells after checks {int(log['missing_per_column'].sum())}")
+    injection_log = config.MATH_FILE.parent / "injection_log.csv"
+    verification = ""
+    if config.ACTIVE_VARIANT == "noisy" and injection_log.exists():
+        verification = compare_with_injection_log([math_log, portuguese_log], injection_log)
+        print(verification.rstrip())
     write_report("data_cleaning_report.txt",
-                 build_cleaning_report(inspections, [math_log, portuguese_log]))
+                 build_cleaning_report(inspections, [math_log, portuguese_log], verification))
     records_removed = sum(l["rows_before"] - l["rows_after"]
                           for l in (math_log, portuguese_log))
 
@@ -156,15 +173,22 @@ def main() -> int:
 
     # ------------------------------------------------------------------ 11
     print_step(11, "Decision Tree classification (Gini and Entropy)")
-    y = data[config.TARGET_CLASS]
-    groups = assign_student_groups(data)
+    # Only records with a known target can be used for classification.
+    labeled = data[data[config.TARGET_CLASS].notna()].reset_index(drop=True)
+    excluded_unlabeled = len(data) - len(labeled)
+    if excluded_unlabeled:
+        print_info(f"{excluded_unlabeled} records with missing G3 excluded from "
+                   "classification (target cannot be imputed)")
+    y = labeled[config.TARGET_CLASS]
+    groups = assign_student_groups(labeled)
     split = group_stratified_split(y, groups)
+    split["excluded_unlabeled"] = excluded_unlabeled
     print_info(f"Grouped stratified split: train {split['train_size']}, test "
                f"{split['test_size']} ({split['test_share']:.1%}); Fail share train "
                f"{split['train_distribution']['Fail']:.1%} / test "
                f"{split['test_distribution']['Fail']:.1%}; shared students: "
                f"{split['groups_shared']}")
-    scenarios = {key: run_classification_scenario(key, sc, data, y, groups, split)
+    scenarios = {key: run_classification_scenario(key, sc, labeled, y, groups, split)
                  for key, sc in config.CLASSIFICATION_SCENARIOS.items()}
     for key, s in scenarios.items():
         s["decision_tree"] = decision_tree.train_decision_tree(
@@ -192,7 +216,7 @@ def main() -> int:
         print_info(f"{name}: silhouette {m['silhouette']:.4f}, DB "
                    f"{m['davies_bouldin']:.4f}, CH {m['calinski_harabasz']:.2f}, "
                    f"sizes {m['cluster_sizes']}")
-    test_courses = data["course"].iloc[split["test_idx"]]
+    test_courses = labeled["course"].iloc[split["test_idx"]]
     for key, s in scenarios.items():
         dt = s["decision_tree"]
         criterion_rows = {}
@@ -246,11 +270,16 @@ def main() -> int:
 
     # ------------------------------------------------------------------ 17
     print_step(17, "Generate visualizations")
-    missing = pd.DataFrame({i["name"]: i["missing_per_column"] for i in inspections})
+    missing = pd.DataFrame({log["name"]: log["missing_per_column"]
+                            for log in (math_log, portuguese_log)})
     distribution_cols = config.NUMERIC_FEATURES + config.ORDINAL_NUMERIC_FEATURES
     corr_cols = distribution_cols + config.GRADE_COLUMNS
     chart_paths += [
         plots.plot_missing_values(missing),
+        plots.plot_outliers_before_after(
+            pd.concat([math_raw, portuguese_raw], ignore_index=True),
+            pd.concat([math_clean, portuguese_clean], ignore_index=True),
+            ["age", "absences", "G1", "G2", "G3", "health", "studytime"]),
         plots.plot_feature_distributions(data, distribution_cols),
         plots.plot_correlation_heatmap(data, corr_cols),
         plots.plot_grade_distributions(data),
@@ -287,7 +316,8 @@ def main() -> int:
             plots.plot_feature_importance(s["importance"], key, title),
             plots.plot_mutual_information(s["selection"]["mutual_information"], key, title),
         ]
-    print_info(f"{len(chart_paths)} charts saved to outputs/charts/")
+    print_info(f"{len(chart_paths)} charts saved to "
+               f"{config.CHARTS_DIR.relative_to(config.PROJECT_ROOT)}/")
 
     # ------------------------------------------------------------------ 18
     print_step(18, "Export datasets and reports")
@@ -295,13 +325,13 @@ def main() -> int:
     save_dataframe(data.assign(cluster=hc["labels"]),
                    "hierarchical_cluster_assignments.csv")
     save_dataframe(cluster_cmp["search"], "clustering_k_search.csv")
-    split_frame = pd.DataFrame({"row": range(len(data)), "student_group": groups.values,
-                                "course": data["course"].values,
+    split_frame = pd.DataFrame({"row": range(len(labeled)), "student_group": groups.values,
+                                "course": labeled["course"].values,
                                 "performance": y.values, "split": "train"})
     split_frame.loc[split["test_idx"], "split"] = "test"
     save_dataframe(split_frame, "train_test_split.csv")
     for key, s in scenarios.items():
-        predictions = data.iloc[split["test_idx"]][["course", "G3", "performance"]].assign(
+        predictions = labeled.iloc[split["test_idx"]][["course", "G3", "performance"]].assign(
             decision_tree=s["dt_pred"], naive_bayes=s["nb_pred"])
         save_dataframe(predictions, f"predictions_{key}.csv", index=True)
         save_dataframe(s["importance"].rename_axis("feature").reset_index(),
@@ -329,6 +359,9 @@ def main() -> int:
     print_step(19, "Final execution summary")
     summary = build_final_summary({
         "integration": integration_info, "records_removed": records_removed,
+        "variant": config.ACTIVE_VARIANT, "excluded_unlabeled": excluded_unlabeled,
+        "missing_after_cleaning": int(sum(log["missing_per_column"].sum()
+                                          for log in (math_log, portuguese_log))),
         "fail_rate": analysis["fail_rate"], "pca": pca, "kmeans": km,
         "hierarchical": hc, "cluster_cmp": cluster_cmp, "scenarios": scenarios,
         "n_charts": len(list(config.CHARTS_DIR.glob("*.png"))),
@@ -340,8 +373,18 @@ def main() -> int:
     return 0
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Student performance data mining")
+    parser.add_argument("--data", choices=list(config.DATA_VARIANTS), default="original",
+                        help="original: published UCI data (default); noisy: copy with "
+                             "injected missing values and outliers "
+                             "(create it with tools/inject_noise.py)")
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
     try:
+        config.use_data_variant(parse_args().data)
         sys.exit(main())
     except FileNotFoundError as error:
         print(f"\nERROR: {error}", file=sys.stderr)

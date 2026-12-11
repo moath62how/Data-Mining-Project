@@ -3,28 +3,38 @@ Data Cleaning
 =============
 Inspects each source dataset and repairs the problems that are actually found.
 
-Checks performed
-----------------
-1. Shape, columns and data types.
-2. Missing values per column.
-3. Exact duplicate rows.
-4. Text formatting (leading/trailing whitespace).
-5. Invalid categories (values outside the UCI codebook).
-6. Non-numeric values in numeric columns.
-7. Out-of-range numeric values (codebook limits).
-8. Domain anomalies worth documenting (G3 = 0, extreme absences).
+Checks performed (in this order)
+--------------------------------
+1. Shape, columns and data types (numeric columns stored as text are flagged).
+2. Text formatting: leading/trailing whitespace and letter case of categories
+   ("YES" -> "yes", " gp " -> "GP").
+3. Exact duplicate rows (checked after formatting, so copies that differ only
+   in spacing or case are also caught).
+4. Non-numeric values in numeric columns ("?", "unknown").
+5. Invalid categories (values that do not exist in the UCI codebook).
+6. Out-of-range numeric values (outside the codebook limits, e.g. age 99).
+7. Missing values per column.
+8. Domain anomalies worth documenting (G3 = 0, statistical absence outliers).
 
 Handling policy
 ---------------
-* The input DataFrame is copied; the original data is never modified.
-* Whitespace is stripped; invalid values are set to missing and reported.
-* Missing values are NOT imputed here. Imputers live inside the modelling
-  pipelines so that, for classification, they are fitted on training data only.
-* Exact duplicate rows inside one file are removed and every removal is logged.
-* Valid but unusual records (e.g. G3 = 0, high absences) are kept and reported:
-  they are real outcomes, not errors.
+* The input DataFrame is copied; the source file is never modified.
+* Formatting problems are corrected in place (the value is valid once fixed).
+* Exact duplicate rows are removed and every removal is logged.
+* Non-numeric, invalid and out-of-range values are errors that cannot be
+  corrected reliably, so they are set to missing and reported.
+* Missing values are NOT imputed here. Imputers (median for numbers, most
+  frequent value for categories) live inside the modelling pipelines, so for
+  classification they are fitted on the training data only (no leakage).
+  A record whose target G3 is missing cannot be labelled: it stays available
+  for clustering, which does not use G3, and is excluded from classification.
+* Valid but unusual records (G3 = 0, high absences inside the codebook range)
+  are kept and reported: they are real outcomes, not errors.
 """
 
+from pathlib import Path
+
+import numpy as np
 import pandas as pd
 
 from config import VALID_CATEGORIES, VALID_NUMERIC_RANGES
@@ -35,6 +45,8 @@ def inspect_dataset(df: pd.DataFrame, name: str) -> dict:
     """Collect descriptive facts about a dataset without changing it."""
     text_columns = df.select_dtypes(include=["object", "string"]).columns
     numeric_columns = df.select_dtypes(include="number").columns
+    numeric_stored_as_text = [c for c in VALID_NUMERIC_RANGES
+                              if c in df and c in text_columns]
     return {
         "name": name,
         "shape": df.shape,
@@ -42,105 +54,117 @@ def inspect_dataset(df: pd.DataFrame, name: str) -> dict:
         "dtypes": df.dtypes.astype(str).to_dict(),
         "n_text_columns": len(text_columns),
         "n_numeric_columns": len(numeric_columns),
+        "numeric_stored_as_text": numeric_stored_as_text,
         "missing_per_column": df.isna().sum(),
         "total_missing": int(df.isna().sum().sum()),
         "duplicate_rows": int(df.duplicated().sum()),
     }
 
 
-def _find_invalid_categories(df: pd.DataFrame) -> dict:
-    """Return {column: set_of_invalid_values} for categorical columns."""
-    invalid = {}
-    for column, allowed in VALID_CATEGORIES.items():
-        if column in df:
-            observed = set(df[column].dropna().unique())
-            bad = observed - allowed
-            if bad:
-                invalid[column] = bad
-    return invalid
-
-
-def _find_out_of_range(df: pd.DataFrame) -> dict:
-    """Return {column: count} of numeric values outside codebook limits."""
-    out_of_range = {}
-    for column, (low, high) in VALID_NUMERIC_RANGES.items():
-        if column in df:
-            values = df[column]
-            count = int((values.notna() & ~values.between(low, high)).sum())
-            if count:
-                out_of_range[column] = count
-    return out_of_range
-
-
 def clean_dataset(raw_df: pd.DataFrame, name: str) -> tuple[pd.DataFrame, dict]:
     """
     Clean one dataset and return (cleaned_copy, cleaning_log).
 
-    Every operation is recorded in the log so the report can show exactly what
-    happened, including operations that found nothing to fix.
+    Every operation is recorded in the log, including operations that found
+    nothing to fix, so the report shows exactly what was checked.
     """
     df = raw_df.copy()  # preserve the original data
     log = {"name": name, "rows_before": len(df), "operations": []}
+    categorical = [c for c in VALID_CATEGORIES if c in df]
 
-    # 1. Whitespace in text columns
+    # 1. Text formatting: whitespace and letter case of categories
     text_columns = df.select_dtypes(include=["object", "string"]).columns
-    whitespace_cells = 0
     for column in text_columns:
-        stripped = df[column].str.strip()
-        whitespace_cells += int((stripped != df[column]).sum())
-        df[column] = stripped
+        df[column] = df[column].str.strip()
+    formatting_fixed = {}
+    for column in categorical:
+        canonical = {value.lower(): value for value in VALID_CATEGORIES[column]}
+        normalized = df[column].map(
+            lambda v: canonical.get(v.lower(), v) if isinstance(v, str) else v)
+        changed = (raw_df[column].notna()
+                   & (normalized.astype(str) != raw_df[column].astype(str)))
+        if changed.any():
+            formatting_fixed[column] = int(changed.sum())
+        df[column] = normalized
+    log["formatting_fixed"] = formatting_fixed
     log["operations"].append(
-        f"Stripped whitespace in {len(text_columns)} text columns: "
-        f"{whitespace_cells} cells changed.")
+        "Standardised text (stripped spaces, matched category case to the "
+        f"codebook): {sum(formatting_fixed.values())} cells corrected"
+        + (f" {formatting_fixed}." if formatting_fixed else "."))
 
-    # 2. Numeric columns must contain numbers; anything else becomes missing
-    coerced_cells = 0
+    # 2. Exact duplicates (after formatting, so near-copies are caught too)
+    duplicate_mask = df.duplicated()
+    log["duplicates_removed"] = int(duplicate_mask.sum())
+    log["duplicate_rows"] = df.index[duplicate_mask].tolist()
+    if duplicate_mask.any():
+        df = df.loc[~duplicate_mask].reset_index(drop=True)
+    log["operations"].append(
+        f"Exact duplicate rows removed: {log['duplicates_removed']}"
+        + (f" (source rows {log['duplicate_rows']})." if log["duplicate_rows"] else "."))
+
+    # Missing cells present in the source (after removing duplicate copies)
+    log["missing_in_source"] = int(df.isna().sum().sum())
+
+    # 3. Numeric columns must contain numbers; anything else becomes missing
+    non_numeric = {}
     for column in VALID_NUMERIC_RANGES:
         if column in df:
             before_missing = df[column].isna().sum()
             df[column] = pd.to_numeric(df[column], errors="coerce")
-            coerced_cells += int(df[column].isna().sum() - before_missing)
+            added = int(df[column].isna().sum() - before_missing)
+            if added:
+                non_numeric[column] = added
+    log["non_numeric"] = non_numeric
     log["operations"].append(
-        f"Checked numeric types: {coerced_cells} non-numeric cells found "
-        "(set to missing).")
+        f"Non-numeric values in numeric columns set to missing: "
+        f"{sum(non_numeric.values())}" + (f" {non_numeric}." if non_numeric else "."))
 
-    # 3. Invalid categories -> missing (reported)
-    invalid_categories = _find_invalid_categories(df)
-    for column, bad_values in invalid_categories.items():
-        df.loc[df[column].isin(bad_values), column] = pd.NA
+    # 4. Invalid categories -> missing (reported)
+    invalid_categories = {}
+    for column in categorical:
+        observed = df[column].dropna()
+        bad_mask = df[column].notna() & ~df[column].isin(VALID_CATEGORIES[column])
+        if bad_mask.any():
+            invalid_categories[column] = {
+                "values": sorted(set(observed[~observed.isin(VALID_CATEGORIES[column])])),
+                "cells": int(bad_mask.sum())}
+            df.loc[bad_mask, column] = np.nan
     log["invalid_categories"] = invalid_categories
     log["operations"].append(
-        "Checked categories against the codebook: "
-        + (f"invalid values in {invalid_categories}" if invalid_categories
-           else "all values valid."))
+        "Invalid categories set to missing: "
+        f"{sum(v['cells'] for v in invalid_categories.values())}"
+        + (f" {invalid_categories}." if invalid_categories else " (all values valid)."))
 
-    # 4. Out-of-range numbers -> missing (reported)
-    out_of_range = _find_out_of_range(df)
-    for column in out_of_range:
-        low, high = VALID_NUMERIC_RANGES[column]
-        df.loc[~df[column].between(low, high), column] = pd.NA
+    # 5. Out-of-range numbers -> missing (reported). Convert to float first:
+    #    pandas 3 refuses to put a missing value into an integer column.
+    out_of_range = {}
+    for column, (low, high) in VALID_NUMERIC_RANGES.items():
+        if column not in df:
+            continue
+        bad_mask = df[column].notna() & ~df[column].between(low, high)
+        if bad_mask.any():
+            out_of_range[column] = {"values": sorted(df.loc[bad_mask, column].unique().tolist()),
+                                    "cells": int(bad_mask.sum())}
+            df[column] = df[column].astype("float64")
+            df.loc[bad_mask, column] = np.nan
     log["out_of_range"] = out_of_range
     log["operations"].append(
-        "Checked numeric ranges against the codebook: "
-        + (f"out-of-range counts {out_of_range}" if out_of_range
-           else "all values inside valid ranges."))
+        "Out-of-range numbers (codebook limits) set to missing: "
+        f"{sum(v['cells'] for v in out_of_range.values())}"
+        + (f" {out_of_range}." if out_of_range else " (all values inside valid ranges)."))
 
-    # 5. Missing values: reported, imputed later inside pipelines
-    missing = df.isna().sum()
-    log["missing_after_checks"] = missing[missing > 0].to_dict()
+    # 6. Missing values: reported, imputed later inside the pipelines
+    log["missing_per_column"] = df.isna().sum()
+    total_missing = int(log["missing_per_column"].sum())
+    log["missing_target"] = int(df["G3"].isna().sum())
     log["operations"].append(
-        "Missing values after checks: "
-        + (f"{log['missing_after_checks']} -> handled by pipeline imputers "
-           "(fitted on training data only)." if log["missing_after_checks"]
-           else "none. Pipelines still include imputers as a safeguard."))
-
-    # 6. Exact duplicates inside the file are removed, with logging
-    duplicate_mask = df.duplicated()
-    log["duplicates_removed"] = int(duplicate_mask.sum())
-    if duplicate_mask.any():
-        df = df.loc[~duplicate_mask].reset_index(drop=True)
-    log["operations"].append(
-        f"Exact duplicate rows removed: {log['duplicates_removed']}.")
+        f"Missing values after all checks: {total_missing} cells in "
+        f"{int(df.isna().any(axis=1).sum())} records -> imputed inside the pipelines "
+        "(median / most frequent; fitted on training data for classification). "
+        f"Records with missing target G3: {log['missing_target']} (kept for clustering, "
+        "excluded from classification)." if total_missing else
+        "Missing values after all checks: none. Pipelines still include imputers as a "
+        "safeguard.")
 
     # 7. Domain anomalies: documented, records kept
     log["anomalies"] = describe_anomalies(df)
@@ -156,7 +180,7 @@ def describe_anomalies(df: pd.DataFrame) -> dict:
     return {
         "g3_zero_count": len(zero_final),
         "g3_zero_with_g2_zero": int((zero_final["G2"] == 0).sum()),
-        "g3_zero_absences_all_zero": bool((zero_final["absences"] == 0).all())
+        "g3_zero_absences_all_zero": bool((zero_final["absences"].dropna() == 0).all())
         if len(zero_final) else False,
         "g3_zero_mean_g1": float(zero_final["G1"].mean()) if len(zero_final) else 0.0,
         "absence_upper_fence": float(upper_fence),
@@ -165,7 +189,39 @@ def describe_anomalies(df: pd.DataFrame) -> dict:
     }
 
 
-def build_cleaning_report(inspections: list[dict], logs: list[dict]) -> str:
+def compare_with_injection_log(logs: list[dict], log_path: Path) -> str:
+    """
+    For the noisy demo data only: compare what cleaning detected with what
+    tools/inject_noise.py injected, per file and problem type.
+    """
+    injected = pd.read_csv(log_path)
+    file_names = {"Math": "student-mat.csv", "Portuguese": "student-por.csv"}
+    rows = []
+    for log in logs:
+        counts = injected[injected.file == file_names[log["name"]]]["type"].value_counts()
+        detected = {
+            "missing value": log["missing_in_source"],
+            "outlier (out of range)": sum(v["cells"] for v in log["out_of_range"].values()),
+            "non-numeric value": sum(log["non_numeric"].values()),
+            "inconsistent text": sum(log["formatting_fixed"].values()),
+            "invalid category": sum(v["cells"] for v in log["invalid_categories"].values()),
+            "duplicate row": log["duplicates_removed"],
+        }
+        for kind, found in detected.items():
+            expected = int(counts.get(kind, 0))
+            rows.append({"dataset": log["name"], "problem": kind, "injected": expected,
+                         "detected": found, "match": "yes" if expected == found else "NO"})
+    table = pd.DataFrame(rows)
+    all_match = (table["match"] == "yes").all()
+    text = section("5. Verification against the injection log (noisy demo data)")
+    text += df_to_text(table, index=False) + "\n"
+    text += ("\n  Every injected problem was detected and handled.\n" if all_match else
+             "\n  Some counts differ: see rows marked NO.\n")
+    return text
+
+
+def build_cleaning_report(inspections: list[dict], logs: list[dict],
+                          verification: str = "") -> str:
     """Create the text of data_cleaning_report.txt from real results."""
     text = banner("DATA CLEANING REPORT")
     text += section("1. Original data inspection")
@@ -174,14 +230,15 @@ def build_cleaning_report(inspections: list[dict], logs: list[dict]) -> str:
                  f"  Shape: {info['shape'][0]} rows x {info['shape'][1]} columns\n"
                  f"  Numeric columns: {info['n_numeric_columns']}, "
                  f"text columns: {info['n_text_columns']}\n"
+                 f"  Numeric columns stored as text: "
+                 f"{info['numeric_stored_as_text'] or 'none'}\n"
                  f"  Total missing values: {info['total_missing']}\n"
                  f"  Exact duplicate rows: {info['duplicate_rows']}\n")
-    first = inspections[0]
-    dtype_table = pd.DataFrame({"dtype": first["dtypes"]})
-    text += "\n  Column data types (identical in both files):\n"
-    text += "  " + df_to_text(dtype_table).replace("\n", "\n  ") + "\n"
+    dtype_table = pd.DataFrame({i["name"]: i["dtypes"] for i in inspections})
+    text += "\n  Column data types as loaded:\n"
+    text += "  " + dtype_table.to_string().replace("\n", "\n  ") + "\n"
     missing_table = pd.DataFrame({i["name"]: i["missing_per_column"] for i in inspections})
-    text += "\n  Missing values per column:\n"
+    text += "\n  Missing values per column (as loaded):\n"
     text += "  " + df_to_text(missing_table.T, "{:.0f}").replace("\n", "\n  ") + "\n"
 
     text += section("2. Cleaning operations")
@@ -190,6 +247,11 @@ def build_cleaning_report(inspections: list[dict], logs: list[dict]) -> str:
                 f"rows after: {log['rows_after']}\n"
         for number, operation in enumerate(log["operations"], start=1):
             text += f"  {number}. {operation}\n"
+    after = pd.DataFrame({log["name"]: log["missing_per_column"] for log in logs})
+    after = after[(after > 0).any(axis=1)]
+    if not after.empty:
+        text += "\n  Missing values per column after cleaning (imputed in the pipelines):\n"
+        text += "  " + df_to_text(after.T, "{:.0f}").replace("\n", "\n  ") + "\n"
 
     text += section("3. Documented anomalies (records kept)")
     for log in logs:
@@ -206,12 +268,15 @@ def build_cleaning_report(inspections: list[dict], logs: list[dict]) -> str:
              "    most likely means the student did not sit the final evaluation\n"
              "    (e.g. dropped out). It is a genuine Fail outcome, so the records\n"
              "    are kept instead of being treated as errors.\n"
-             "  * High absence counts are inside the codebook range (0-93). They are\n"
-             "    kept; scaling and equal-frequency binning reduce their influence.\n")
+             "  * Values outside the codebook range are impossible (errors) and were\n"
+             "    set to missing. High absence counts inside the range (0-93) are\n"
+             "    statistical outliers but plausible, so they are kept; scaling and\n"
+             "    equal-frequency binning reduce their influence.\n")
 
     text += section("4. Summary")
     removed = sum(log["rows_before"] - log["rows_after"] for log in logs)
-    text += (f"  Records removed in total: {removed}\n"
-             "  Original files in data/ were read only and remain unchanged.\n"
-             "  Cleaned copies are exported to outputs/processed_data/.\n")
+    text += (f"  Records removed in total: {removed} (exact duplicates only)\n"
+             "  Source files were read only and remain unchanged.\n"
+             "  Cleaned copies are exported to processed_data/.\n")
+    text += verification
     return text

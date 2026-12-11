@@ -1,0 +1,150 @@
+==============================================================================
+                             DATA ANALYSIS REPORT                             
+==============================================================================
+Generated: 2026-12-11 18:09:21
+
+1. Integrated dataset
+---------------------
+  Shape: 1044 rows x 38 columns (33 original + course + performance + 3 discretized bins)
+  Records per course: {'Portuguese': 649, 'Math': 395}
+  Students present in both courses (UCI identity keys): 257
+  Records with missing G3 (no Pass/Fail label): 21
+  Statistics below ignore missing cells; fail rates use labelled records.
+
+2. Descriptive statistics (numeric and ordinal features)
+--------------------------------------------------------
+             count  mean  std   min   25%   50%   75%   max
+age        1025.00 16.72 1.24 15.00 16.00 17.00 18.00 22.00
+failures   1025.00  0.27 0.66  0.00  0.00  0.00  0.00  3.00
+absences   1030.00  4.42 6.23  0.00  0.00  2.00  6.00 75.00
+Medu       1033.00  2.61 1.12  0.00  2.00  3.00  4.00  4.00
+Fedu       1026.00  2.39 1.10  0.00  1.00  2.00  3.00  4.00
+traveltime 1028.00  1.52 0.73  1.00  1.00  1.00  2.00  4.00
+studytime  1025.00  1.97 0.83  1.00  1.00  2.00  2.00  4.00
+famrel     1027.00  3.93 0.93  1.00  4.00  4.00  5.00  5.00
+freetime   1025.00  3.21 1.03  1.00  3.00  3.00  4.00  5.00
+goout      1026.00  3.15 1.15  1.00  2.00  3.00  4.00  5.00
+Dalc       1022.00  1.50 0.92  1.00  1.00  1.00  2.00  5.00
+Walc       1030.00  2.28 1.29  1.00  1.00  2.00  3.00  5.00
+health     1023.00  3.53 1.43  1.00  2.00  4.00  5.00  5.00
+G1         1022.00 11.22 2.98  0.00  9.00 11.00 13.00 19.00
+G2         1026.00 11.25 3.28  0.00  9.00 11.00 13.00 19.00
+G3         1023.00 11.34 3.88  0.00 10.00 11.00 14.00 20.00
+
+3. Final grade (G3) by course
+-----------------------------
+            count  mean  std  min   25%   50%   75%   max
+course                                                   
+Math       387.00 10.40 4.61 0.00  8.00 11.00 14.00 20.00
+Portuguese 636.00 11.91 3.23 0.00 10.00 12.00 14.00 19.00
+
+4. Pass / Fail distribution
+---------------------------
+  Pass: 797 (77.9%)
+  Fail: 226 (22.1%)
+
+  Share within each course:
+performance  Fail  Pass
+course                 
+Math        0.333 0.667
+Portuguese  0.153 0.847
+
+  Pass is the majority class; Fail is 22.1% of records,
+  so metrics beyond accuracy (Fail recall, macro F1) are needed.
+
+5. Correlation of numeric features with G3 (Pearson)
+----------------------------------------------------
+  G2           +0.911
+  G1           +0.808
+  failures     -0.384
+  Medu         +0.204
+  Fedu         +0.158
+  studytime    +0.156
+  Dalc         -0.129
+  age          -0.128
+  traveltime   -0.109
+  Walc         -0.105
+  goout        -0.093
+  health       -0.081
+  freetime     -0.057
+  famrel       +0.045
+  absences     -0.037
+
+  G1-G2 correlation: 0.856; G2-G3 correlation: 0.911.
+  Prior grades are by far the strongest predictors of the final grade.
+
+6. Fail rate by selected attributes
+-----------------------------------
+
+  failures:
+            records  fail_rate
+  failures                    
+  0.0           829      0.148
+  1.0           115      0.496
+  2.0            31      0.645
+  3.0            29      0.724
+
+  higher:
+          records  fail_rate
+  higher                    
+  no           88      0.523
+  yes         921      0.192
+
+  schoolsup:
+             records  fail_rate
+  schoolsup                    
+  no             895      0.218
+  yes            117      0.256
+
+  studytime:
+             records  fail_rate
+  studytime                    
+  1.0            309      0.278
+  2.0            481      0.216
+  3.0            155      0.142
+  4.0             59      0.153
+
+  absence_level:
+                 records  fail_rate
+  absence_level                    
+  0-2                535      0.204
+  3-6                246      0.163
+  7-75               228      0.311
+
+  age_group:
+             records  fail_rate
+  age_group                    
+  15-17          725      0.190
+  18-19          266      0.312
+  20-22           14      0.286
+
+  school:
+          records  fail_rate
+  school                    
+  GP          742      0.190
+  MS          260      0.312
+
+  course:
+              records  fail_rate
+  course                        
+  Math            387      0.333
+  Portuguese      636      0.153
+
+7. Categorical value counts
+---------------------------
+  school      {'GP': 756, 'MS': 267}
+  sex         {'F': 584, 'M': 449}
+  address     {'U': 748, 'R': 282}
+  Pstatus     {'T': 905, 'A': 118}
+  schoolsup   {'no': 914, 'yes': 119}
+  famsup      {'yes': 629, 'no': 397}
+  paid        {'no': 815, 'yes': 219}
+  activities  {'no': 520, 'yes': 512}
+  nursery     {'yes': 828, 'no': 205}
+  higher      {'yes': 941, 'no': 89}
+  internet    {'yes': 813, 'no': 215}
+  romantic    {'no': 661, 'yes': 366}
+  Mjob        {'other': 390, 'services': 235, 'at_home': 191, 'teacher': 129, 'health': 81}
+  Fjob        {'other': 566, 'services': 286, 'teacher': 65, 'at_home': 61, 'health': 40}
+  reason      {'course': 425, 'home': 255, 'reputation': 243, 'other': 108}
+  guardian    {'mother': 715, 'father': 239, 'other': 71}

@@ -1,0 +1,44 @@
+==============================================================================
+           FINAL PROJECT SUMMARY - STUDENT PERFORMANCE DATA MINING            
+==============================================================================
+Generated: 2026-12-11 18:09:46
+
+Data
+----
+  Data variant: noisy
+  Math (395, 33) + Portuguese (649, 33) -> integrated (1044, 34)
+  Records removed by cleaning: 10 (exact duplicates)
+  Missing cells after cleaning (imputed in pipelines): 557
+  Records excluded from classification (missing G3): 21
+  Fail rate: 22.1% overall
+
+Preprocessing
+-------------
+  Cleaning, integration, transformation (one-hot / ordinal / scaling in
+  pipelines), reduction (training-only feature selection + PCA) and
+  discretization (performance label, equal-width and equal-frequency bins).
+  PCA: 22 components for 90% of variance.
+
+Clustering
+----------
+  K-Means: K=2 (elbow K=4), silhouette 0.1094, DB 3.0971, CH 94.16
+  Hierarchical: K=3, silhouette 0.0520, DB 3.5557, CH 51.09
+  Best: K-Means
+
+Classification (test set)
+-------------------------
+         scenario         model  accuracy  fail_recall  fail_f1  macro_f1  weighted_f1
+with_prior_grades Decision Tree    0.9175       0.8043   0.8132    0.8801       0.9172
+with_prior_grades   Naive Bayes    0.8592       0.7609   0.7071    0.8072       0.8626
+    early_warning Decision Tree    0.7621       0.3913   0.4235    0.6368       0.7549
+    early_warning   Naive Bayes    0.7476       0.4348   0.4348    0.6361       0.7476
+  Best (with_prior_grades, primary): Decision Tree
+  Best (early_warning, supporting): inconclusive
+
+Outputs
+-------
+  Charts: 28 PNG files in outputs_noisy/charts/
+  Processed data: 18 CSV files in outputs_noisy/processed_data/
+  Reports: outputs_noisy/reports/ (see optimal_algorithm_analysis.txt for the
+  full evidence and recommendation)
+  Run time: 24.9 seconds

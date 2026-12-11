@@ -43,11 +43,16 @@ def analyze_feature_selection(X_train: pd.DataFrame, y_train: pd.Series) -> dict
     categorical = set(BINARY_FEATURES + NOMINAL_FEATURES
                       + list(ORDINAL_TEXT_FEATURES) + [COURSE_COLUMN])
 
-    # Integer-code categoricals so mutual information can be computed per column.
+    # Fill gaps with training-set statistics (median / most frequent value), then
+    # integer-code categoricals so mutual information can be computed per column.
     encoded = X_train.copy()
     for column in features:
         if column in categorical:
-            encoded[column] = encoded[column].astype("category").cat.codes
+            mode = encoded[column].mode(dropna=True)
+            filled = encoded[column].fillna(mode.iloc[0] if len(mode) else "missing")
+            encoded[column] = filled.astype("category").cat.codes
+        else:
+            encoded[column] = encoded[column].fillna(encoded[column].median())
 
     # All columns are discrete (categories, integer scales, integer counts).
     mutual_info = pd.Series(
@@ -57,7 +62,7 @@ def analyze_feature_selection(X_train: pd.DataFrame, y_train: pd.Series) -> dict
 
     # Near-constant features
     majority_share = X_train.apply(
-        lambda col: col.value_counts(normalize=True).iloc[0])
+        lambda col: col.value_counts(normalize=True, dropna=True).iloc[0])
     near_constant = majority_share[majority_share >= NEAR_CONSTANT_SHARE]
 
     # Redundant pairs among numeric / ordered columns

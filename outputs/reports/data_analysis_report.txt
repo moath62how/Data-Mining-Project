@@ -1,13 +1,15 @@
 ==============================================================================
                              DATA ANALYSIS REPORT                             
 ==============================================================================
-Generated: 2026-12-11 17:49:04
+Generated: 2026-12-11 18:08:52
 
 1. Integrated dataset
 ---------------------
   Shape: 1044 rows x 38 columns (33 original + course + performance + 3 discretized bins)
   Records per course: {'Portuguese': 649, 'Math': 395}
   Students present in both courses (UCI identity keys): 382
+  Records with missing G3 (no Pass/Fail label): 0
+  Statistics below ignore missing cells; fail rates use labelled records.
 
 2. Descriptive statistics (numeric and ordinal features)
 --------------------------------------------------------

@@ -1,0 +1,133 @@
+==============================================================================
+                             DATA CLEANING REPORT                             
+==============================================================================
+Generated: 2026-12-11 18:09:21
+
+1. Original data inspection
+---------------------------
+
+[Math]
+  Shape: 400 rows x 33 columns
+  Numeric columns: 12, text columns: 21
+  Numeric columns stored as text: ['Fedu', 'failures', 'freetime', 'G1']
+  Total missing values: 201
+  Exact duplicate rows: 5
+
+[Portuguese]
+  Shape: 654 rows x 33 columns
+  Numeric columns: 12, text columns: 21
+  Numeric columns stored as text: ['freetime', 'health', 'G1', 'G3']
+  Total missing values: 322
+  Exact duplicate rows: 5
+
+  Column data types as loaded:
+                 Math Portuguese
+  school          str        str
+  sex             str        str
+  age         float64    float64
+  address         str        str
+  famsize         str        str
+  Pstatus         str        str
+  Medu        float64    float64
+  Fedu            str    float64
+  Mjob            str        str
+  Fjob            str        str
+  reason          str        str
+  guardian        str        str
+  traveltime  float64    float64
+  studytime   float64    float64
+  failures        str    float64
+  schoolsup       str        str
+  famsup          str        str
+  paid            str        str
+  activities      str        str
+  nursery         str        str
+  higher          str        str
+  internet        str        str
+  romantic        str        str
+  famrel      float64    float64
+  freetime        str        str
+  goout       float64    float64
+  Dalc        float64    float64
+  Walc        float64    float64
+  health      float64        str
+  absences    float64    float64
+  G1              str        str
+  G2          float64    float64
+  G3          float64        str
+
+  Missing values per column (as loaded):
+              school  sex  age  address  famsize  Pstatus  Medu  Fedu  Mjob  Fjob  reason  guardian  traveltime  studytime  failures  schoolsup  famsup  paid  activities  nursery  higher  internet  romantic  famrel  freetime  goout  Dalc  Walc  health  absences  G1  G2  G3
+  Math             7    4    7        4        7        9     2     3     5    13       7         7           4          5         8          7      10     5           6        2       7         5         4       5         8      6     7     5       4         5   6   7  10
+  Portuguese      11    6   11        9       10       12     8    11    12    13       6        13           9         12         8          4       9     5           6        9       6        10        13      11         9     11    13     8      13        11  13  10  10
+
+2. Cleaning operations
+----------------------
+
+[Math] rows before: 400, rows after: 395
+  1. Standardised text (stripped spaces, matched category case to the codebook): 15 cells corrected {'school': 1, 'address': 2, 'Mjob': 1, 'Fjob': 3, 'paid': 2, 'activities': 2, 'nursery': 4}.
+  2. Exact duplicate rows removed: 5 (source rows [395, 396, 397, 398, 399]).
+  3. Non-numeric values in numeric columns set to missing: 4 {'Fedu': 1, 'failures': 1, 'freetime': 1, 'G1': 1}.
+  4. Invalid categories set to missing: 4 {'school': {'values': ['XYZ'], 'cells': 1}, 'address': {'values': ['Z'], 'cells': 1}, 'higher': {'values': ['maybe'], 'cells': 1}, 'internet': {'values': ['sometimes'], 'cells': 1}}.
+  5. Out-of-range numbers (codebook limits) set to missing: 12 {'Fedu': {'values': [8.0], 'cells': 2}, 'traveltime': {'values': [0.0], 'cells': 1}, 'studytime': {'values': [0.0, 7.0], 'cells': 2}, 'failures': {'values': [-1.0], 'cells': 1}, 'famrel': {'values': [0.0], 'cells': 1}, 'Dalc': {'values': [0.0], 'cells': 1}, 'health': {'values': [10.0], 'cells': 2}, 'G1': {'values': [-3.0], 'cells': 1}, 'G2': {'values': [24.0], 'cells': 1}}.
+  6. Missing values after all checks: 216 cells in 171 records -> imputed inside the pipelines (median / most frequent; fitted on training data for classification). Records with missing target G3: 8 (kept for clustering, excluded from classification).
+
+[Portuguese] rows before: 654, rows after: 649
+  1. Standardised text (stripped spaces, matched category case to the codebook): 15 cells corrected {'school': 1, 'sex': 2, 'Mjob': 3, 'reason': 2, 'schoolsup': 2, 'famsup': 2, 'paid': 1, 'activities': 1, 'romantic': 1}.
+  2. Exact duplicate rows removed: 5 (source rows [649, 650, 651, 652, 653]).
+  3. Non-numeric values in numeric columns set to missing: 4 {'freetime': 1, 'health': 1, 'G1': 1, 'G3': 1}.
+  4. Invalid categories set to missing: 4 {'school': {'values': ['XYZ'], 'cells': 2}, 'sex': {'values': ['X'], 'cells': 1}, 'Mjob': {'values': ['engineer'], 'cells': 1}}.
+  5. Out-of-range numbers (codebook limits) set to missing: 12 {'age': {'values': [45.0], 'cells': 1}, 'Medu': {'values': [9.0], 'cells': 1}, 'Fedu': {'values': [7.0], 'cells': 1}, 'traveltime': {'values': [0.0, 9.0], 'cells': 2}, 'failures': {'values': [-1.0], 'cells': 1}, 'goout': {'values': [0.0], 'cells': 1}, 'Dalc': {'values': [0.0], 'cells': 1}, 'Walc': {'values': [0.0], 'cells': 1}, 'health': {'values': [0.0], 'cells': 1}, 'G3': {'values': [26.0, 40.0], 'cells': 2}}.
+  6. Missing values after all checks: 341 cells in 267 records -> imputed inside the pipelines (median / most frequent; fitted on training data for classification). Records with missing target G3: 13 (kept for clustering, excluded from classification).
+
+  Missing values per column after cleaning (imputed in the pipelines):
+              school  sex  age  address  famsize  Pstatus  Medu  Fedu  Mjob  Fjob  reason  guardian  traveltime  studytime  failures  schoolsup  famsup  paid  activities  nursery  higher  internet  romantic  famrel  freetime  goout  Dalc  Walc  health  absences  G1  G2  G3
+  Math             8    4    7        5        7        9     2     6     5    13       7         6           5          7        10          7       9     5           6        2       8         6         4       6         9      6     8     5       6         4   8   8   8
+  Portuguese      13    7   12        9       10       12     9    12    13    13       6        13          11         12         9          4       9     5           6        9       6        10        13      11        10     12    14     9      15        10  14  10  13
+
+3. Documented anomalies (records kept)
+--------------------------------------
+
+[Math]
+  Records with final grade G3 = 0: 38 (of which G2 = 0: 13).
+  All of them have 0 absences: True; their mean G1 is 7.58.
+  Absences above the IQR fence (20.0): 15 records, max = 75.
+
+[Portuguese]
+  Records with final grade G3 = 0: 15 (of which G2 = 0: 7).
+  All of them have 0 absences: True; their mean G1 is 7.07.
+  Absences above the IQR fence (15.0): 21 records, max = 32.
+
+Interpretation:
+  * G3 = 0 combined with zero absences and non-zero earlier grades
+    most likely means the student did not sit the final evaluation
+    (e.g. dropped out). It is a genuine Fail outcome, so the records
+    are kept instead of being treated as errors.
+  * Values outside the codebook range are impossible (errors) and were
+    set to missing. High absence counts inside the range (0-93) are
+    statistical outliers but plausible, so they are kept; scaling and
+    equal-frequency binning reduce their influence.
+
+4. Summary
+----------
+  Records removed in total: 10 (exact duplicates only)
+  Source files were read only and remain unchanged.
+  Cleaned copies are exported to processed_data/.
+
+5. Verification against the injection log (noisy demo data)
+-----------------------------------------------------------
+   dataset                problem  injected  detected match
+      Math          missing value       196       196   yes
+      Math outlier (out of range)        12        12   yes
+      Math      non-numeric value         4         4   yes
+      Math      inconsistent text        15        15   yes
+      Math       invalid category         4         4   yes
+      Math          duplicate row         5         5   yes
+Portuguese          missing value       321       321   yes
+Portuguese outlier (out of range)        12        12   yes
+Portuguese      non-numeric value         4         4   yes
+Portuguese      inconsistent text        15        15   yes
+Portuguese       invalid category         4         4   yes
+Portuguese          duplicate row         5         5   yes
+
+  Every injected problem was detected and handled.

@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from config import (COURSE_COLUMN, CSV_SEPARATOR, MATH_FILE, PORTUGUESE_FILE,
-                    STUDENT_IDENTITY_KEYS)
+import config
+from config import COURSE_COLUMN, CSV_SEPARATOR, STUDENT_IDENTITY_KEYS
 
 
 def load_dataset(path: Path) -> pd.DataFrame:
@@ -27,14 +27,15 @@ def load_dataset(path: Path) -> pd.DataFrame:
     if not path.exists():
         raise FileNotFoundError(
             f"Dataset not found: {path}\n"
-            "Place student-mat.csv and student-por.csv in the data/ folder."
+            "Place student-mat.csv and student-por.csv in the data/ folder. For the\n"
+            "noisy variant, generate it first with: python tools/inject_noise.py"
         )
     return pd.read_csv(path, sep=CSV_SEPARATOR)
 
 
 def load_raw_datasets() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Load the Math and Portuguese datasets exactly as published."""
-    return load_dataset(MATH_FILE), load_dataset(PORTUGUESE_FILE)
+    return load_dataset(config.MATH_FILE), load_dataset(config.PORTUGUESE_FILE)
 
 
 def integrate_datasets(math_df: pd.DataFrame,
@@ -88,4 +89,6 @@ def assign_student_groups(df: pd.DataFrame) -> pd.Series:
     and Portuguese rows) get the same id. The id is used only to keep a student
     on one side of the train/test split; it is never used as a feature.
     """
-    return df.groupby(STUDENT_IDENTITY_KEYS, sort=False).ngroup().rename("student_group")
+    # dropna=False: a record with a missing identity value still gets a group.
+    return (df.groupby(STUDENT_IDENTITY_KEYS, sort=False, dropna=False)
+            .ngroup().rename("student_group"))

@@ -1,0 +1,22 @@
+|--- G2 <= 9.50
+|   |--- G2 <= 8.50
+|   |   |--- goout <= 1.50
+|   |   |   |--- class: Fail
+|   |   |--- goout >  1.50
+|   |   |   |--- class: Fail
+|   |--- G2 >  8.50
+|   |   |--- course_Portuguese <= 0.50
+|   |   |   |--- class: Fail
+|   |   |--- course_Portuguese >  0.50
+|   |   |   |--- class: Pass
+|--- G2 >  9.50
+|   |--- G1 <= 8.50
+|   |   |--- Fjob_other <= 0.50
+|   |   |   |--- class: Fail
+|   |   |--- Fjob_other >  0.50
+|   |   |   |--- class: Pass
+|   |--- G1 >  8.50
+|   |   |--- G1 <= 10.50
+|   |   |   |--- class: Pass
+|   |   |--- G1 >  10.50
+|   |   |   |--- class: Pass

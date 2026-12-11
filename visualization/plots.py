@@ -24,7 +24,8 @@ from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from scipy.cluster.hierarchy import dendrogram  # noqa: E402
 from sklearn.tree import plot_tree  # noqa: E402
 
-from config import CHARTS_DIR, CLASS_LABELS, PALETTE  # noqa: E402
+import config  # noqa: E402
+from config import CLASS_LABELS, PALETTE  # noqa: E402
 
 SERIES = PALETTE["series"]
 CLASS_COLORS = {"Pass": PALETTE["pass"], "Fail": PALETTE["fail"]}
@@ -53,7 +54,7 @@ def setup_style() -> None:
 
 
 def _save(fig: plt.Figure, filename: str) -> Path:
-    path = CHARTS_DIR / filename
+    path = config.CHARTS_DIR / filename
     fig.savefig(path, facecolor="white")
     plt.close(fig)
     return path
@@ -81,7 +82,8 @@ def plot_missing_values(missing: pd.DataFrame) -> Path:
     if total == 0:
         ax.text(0.5, 0.55, "No missing values in any column of either dataset",
                 transform=ax.transAxes, ha="center", fontsize=12, color=PALETTE["text"])
-    ax.set_title("Missing values per column")
+    ax.set_title("Missing values per column after validity checks "
+                 "(imputed inside the pipelines)")
     ax.set_xlabel("Column")
     ax.set_ylabel("Missing values (count)")
     ax.tick_params(axis="x", rotation=60)
@@ -183,6 +185,30 @@ def plot_pass_fail_distribution(df: pd.DataFrame) -> Path:
     return _save(fig, "05_pass_fail_distribution.png")
 
 
+def plot_outliers_before_after(raw: pd.DataFrame, cleaned: pd.DataFrame,
+                               columns: list[str]) -> Path:
+    """Box plots of selected numeric columns before and after cleaning."""
+    raw_numeric = raw[columns].apply(pd.to_numeric, errors="coerce")
+    fig, axes = plt.subplots(1, len(columns), figsize=(2.3 * len(columns), 4.8))
+    for ax, column in zip(axes, columns):
+        data = [raw_numeric[column].dropna(), cleaned[column].dropna()]
+        parts = ax.boxplot(data, tick_labels=["Before", "After"], widths=0.55,
+                           patch_artist=True, flierprops={"marker": "o", "markersize": 4,
+                                                          "markerfacecolor": SERIES[1],
+                                                          "markeredgecolor": "white"})
+        for patch, color in zip(parts["boxes"], [SERIES[1], SERIES[0]]):
+            patch.set_facecolor(color)
+            patch.set_alpha(0.75)
+        for median in parts["medians"]:
+            median.set_color(PALETTE["text"])
+        ax.set_title(column, fontsize=11)
+        ax.set_ylabel("Value")
+    fig.suptitle("Outliers before and after cleaning (out-of-range values set to missing)",
+                 fontsize=14, fontweight="bold")
+    fig.tight_layout()
+    return _save(fig, "01b_outliers_before_after.png")
+
+
 # --------------------------------------------------------------------------- #
 # Data reduction
 # --------------------------------------------------------------------------- #
@@ -222,6 +248,11 @@ def plot_pca_2d(coords: pd.DataFrame, performance: pd.Series,
                 explained: np.ndarray) -> Path:
     """First two principal components coloured by Pass/Fail (for reference)."""
     fig, ax = plt.subplots(figsize=(9, 7))
+    unknown = performance.isna().values
+    if unknown.any():   # records whose G3 is missing (noisy data only)
+        ax.scatter(coords.loc[unknown, "PC1"], coords.loc[unknown, "PC2"], s=28,
+                   color="#9c9c9c", marker="s", edgecolor="white", linewidth=0.6,
+                   label=f"Unknown G3 (n={unknown.sum()})")
     for label in ["Pass", "Fail"]:
         mask = performance.values == label
         ax.scatter(coords.loc[mask, "PC1"], coords.loc[mask, "PC2"], s=28,

@@ -1,0 +1,160 @@
+|--- failures <= 0.50
+|   |--- course_Portuguese <= 0.50
+|   |   |--- goout <= 3.50
+|   |   |   |--- absences <= 55.00
+|   |   |   |   |--- Medu <= 3.50
+|   |   |   |   |   |--- sex_M <= 0.50
+|   |   |   |   |   |   |--- school_MS <= 0.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- school_MS >  0.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |--- sex_M >  0.50
+|   |   |   |   |   |   |--- Fedu <= 1.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- Fedu >  1.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |--- Medu >  3.50
+|   |   |   |   |   |--- Mjob_teacher <= 0.50
+|   |   |   |   |   |   |--- Fjob_at_home <= 0.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |   |--- Fjob_at_home >  0.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |--- Mjob_teacher >  0.50
+|   |   |   |   |   |   |--- Dalc <= 2.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- Dalc >  2.50
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |   |--- absences >  55.00
+|   |   |   |   |--- class: Fail
+|   |   |--- goout >  3.50
+|   |   |   |--- guardian_other <= 0.50
+|   |   |   |   |--- Mjob_health <= 0.50
+|   |   |   |   |   |--- Walc <= 1.50
+|   |   |   |   |   |   |--- Medu <= 2.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- Medu >  2.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |--- Walc >  1.50
+|   |   |   |   |   |   |--- absences <= 13.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- absences >  13.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |--- Mjob_health >  0.50
+|   |   |   |   |   |--- class: Pass
+|   |   |   |--- guardian_other >  0.50
+|   |   |   |   |--- class: Fail
+|   |--- course_Portuguese >  0.50
+|   |   |--- higher_yes <= 0.50
+|   |   |   |--- famsize <= 0.50
+|   |   |   |   |--- goout <= 2.50
+|   |   |   |   |   |--- class: Pass
+|   |   |   |   |--- goout >  2.50
+|   |   |   |   |   |--- guardian_father <= 0.50
+|   |   |   |   |   |   |--- class: Fail
+|   |   |   |   |   |--- guardian_father >  0.50
+|   |   |   |   |   |   |--- class: Pass
+|   |   |   |--- famsize >  0.50
+|   |   |   |   |--- Walc <= 2.50
+|   |   |   |   |   |--- class: Pass
+|   |   |   |   |--- Walc >  2.50
+|   |   |   |   |   |--- guardian_other <= 0.50
+|   |   |   |   |   |   |--- health <= 4.50
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |   |   |   |   |--- health >  4.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |--- guardian_other >  0.50
+|   |   |   |   |   |   |--- class: Pass
+|   |   |--- higher_yes >  0.50
+|   |   |   |--- school_MS <= 0.50
+|   |   |   |   |--- absences <= 20.00
+|   |   |   |   |   |--- schoolsup_yes <= 0.50
+|   |   |   |   |   |   |--- health <= 3.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |   |--- health >  3.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |--- schoolsup_yes >  0.50
+|   |   |   |   |   |   |--- sex_M <= 0.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |   |--- sex_M >  0.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |--- absences >  20.00
+|   |   |   |   |   |--- class: Fail
+|   |   |   |--- school_MS >  0.50
+|   |   |   |   |--- guardian_mother <= 0.50
+|   |   |   |   |   |--- absences <= 6.50
+|   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |--- absences >  6.50
+|   |   |   |   |   |   |--- Fedu <= 2.00
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |   |   |   |   |--- Fedu >  2.00
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |--- guardian_mother >  0.50
+|   |   |   |   |   |--- goout <= 1.50
+|   |   |   |   |   |   |--- Walc <= 1.50
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |   |   |   |   |--- Walc >  1.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |--- goout >  1.50
+|   |   |   |   |   |   |--- Walc <= 2.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- Walc >  2.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|--- failures >  0.50
+|   |--- schoolsup_yes <= 0.50
+|   |   |--- absences <= 3.50
+|   |   |   |--- course_Portuguese <= 0.50
+|   |   |   |   |--- freetime <= 4.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |   |--- freetime >  4.50
+|   |   |   |   |   |--- school_MS <= 0.50
+|   |   |   |   |   |   |--- romantic_yes <= 0.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |   |--- romantic_yes >  0.50
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |   |   |   |--- school_MS >  0.50
+|   |   |   |   |   |   |--- class: Fail
+|   |   |   |--- course_Portuguese >  0.50
+|   |   |   |   |--- famrel <= 2.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |   |--- famrel >  2.50
+|   |   |   |   |   |--- famsize <= 0.50
+|   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |--- famsize >  0.50
+|   |   |   |   |   |   |--- goout <= 4.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- goout >  4.50
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |--- absences >  3.50
+|   |   |   |--- studytime <= 2.50
+|   |   |   |   |--- failures <= 1.50
+|   |   |   |   |   |--- age <= 16.50
+|   |   |   |   |   |   |--- Medu <= 1.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- Medu >  1.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |--- age >  16.50
+|   |   |   |   |   |   |--- sex_M <= 0.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |   |   |--- sex_M >  0.50
+|   |   |   |   |   |   |   |--- truncated branch of depth 2
+|   |   |   |   |--- failures >  1.50
+|   |   |   |   |   |--- address_U <= 0.50
+|   |   |   |   |   |   |--- course_Portuguese <= 0.50
+|   |   |   |   |   |   |   |--- class: Fail
+|   |   |   |   |   |   |--- course_Portuguese >  0.50
+|   |   |   |   |   |   |   |--- class: Pass
+|   |   |   |   |   |--- address_U >  0.50
+|   |   |   |   |   |   |--- class: Fail
+|   |   |   |--- studytime >  2.50
+|   |   |   |   |--- class: Pass
+|   |--- schoolsup_yes >  0.50
+|   |   |--- Walc <= 3.50
+|   |   |   |--- famsize <= 0.50
+|   |   |   |   |--- course_Portuguese <= 0.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |   |--- course_Portuguese >  0.50
+|   |   |   |   |   |--- class: Pass
+|   |   |   |--- famsize >  0.50
+|   |   |   |   |--- class: Pass
+|   |   |--- Walc >  3.50
+|   |   |   |--- class: Fail
