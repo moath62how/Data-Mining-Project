@@ -1,0 +1,22 @@
+|--- G2 <= 9.50
+|   |--- G2 <= 8.50
+|   |   |--- G2 <= 7.50
+|   |   |   |--- class: Fail
+|   |   |--- G2 >  7.50
+|   |   |   |--- class: Fail
+|   |--- G2 >  8.50
+|   |   |--- course_Portuguese <= 0.50
+|   |   |   |--- class: Fail
+|   |   |--- course_Portuguese >  0.50
+|   |   |   |--- class: Pass
+|--- G2 >  9.50
+|   |--- G2 <= 10.50
+|   |   |--- Dalc <= 1.50
+|   |   |   |--- class: Pass
+|   |   |--- Dalc >  1.50
+|   |   |   |--- class: Pass
+|   |--- G2 >  10.50
+|   |   |--- freetime <= 1.50
+|   |   |   |--- class: Pass
+|   |   |--- freetime >  1.50
+|   |   |   |--- class: Pass

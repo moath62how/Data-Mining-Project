@@ -1,0 +1,74 @@
+==============================================================================
+            CLUSTERING COMPARISON: K-MEANS vs HIERARCHICAL (WARD)             
+==============================================================================
+Generated: 2026-12-11 17:49:24
+
+1. Evaluation conditions
+------------------------
+  Records: 1044; encoded features: 43 (identical matrix for both algorithms)
+  Excluded from clustering: G1, G2, G3, performance (academic outcomes)
+  and course (source-file label).
+  K searched: 2-10; K selected per algorithm by highest silhouette.
+  K-Means elbow point (inertia curve): K = 4
+
+2. Metrics for every K
+----------------------
+    Silhouette|Hier  Silhouette|K-Me  Davies-Bou|Hier  Davies-Bou|K-Me  Calinski-H|Hier  Calinski-H|K-Me
+k                                                                                                       
+2            0.0467           0.1133           4.0793           3.0647          55.8864          95.5204
+3            0.0525           0.0730           3.4354           2.9489          55.6660          86.3698
+4            0.0317           0.0715           3.3116           2.7843          48.7445          74.5580
+5            0.0357           0.0670           3.1852           2.7979          45.4110          65.1848
+6            0.0304           0.0639           3.3927           2.7671          42.7679          59.1509
+7            0.0337           0.0627           3.1828           2.7043          40.0799          54.1469
+8            0.0311           0.0604           3.1066           2.6860          38.1916          50.6868
+9            0.0280           0.0596           3.0006           2.6125          36.8404          48.5384
+10           0.0308           0.0537           2.9306           2.6706          35.4330          45.2468
+
+3. Selected solutions
+---------------------
+              selected_k  silhouette  davies_bouldin  calinski_harabasz  min_cluster_share
+algorithm                                                                                 
+K-Means                2      0.1133          3.0647            95.5204             0.3065
+Hierarchical           3      0.0525          3.4354            55.6660             0.0766
+  K-Means cluster sizes: {0: 320, 1: 724}
+  Hierarchical cluster sizes: {0: 402, 1: 562, 2: 80}
+
+4. Head-to-head at the same K (fair comparison)
+-----------------------------------------------
+ k            metric better  K-Means  Hierarchical  winner
+ 2        Silhouette higher   0.1133        0.0467 K-Means
+ 2    Davies-Bouldin  lower   3.0647        4.0793 K-Means
+ 2 Calinski-Harabasz higher  95.5204       55.8864 K-Means
+ 3        Silhouette higher   0.0730        0.0525 K-Means
+ 3    Davies-Bouldin  lower   2.9489        3.4354 K-Means
+ 3 Calinski-Harabasz higher  86.3698       55.6660 K-Means
+
+  Votes: K-Means 6, Hierarchical 0, ties 0 (tie = relative difference < 2%)
+  Over the full K range (majority of 3 metrics per K): K-Means 9, Hierarchical 0, ties 0
+
+5. Cluster interpretation
+-------------------------
+K-Means (K = 2):
+  Cluster 0: 320 records (30.7%)
+    Distinctive features: higher Walc (+1.06 SD), higher Dalc (+0.96 SD), higher goout (+0.70 SD), higher sex_M (+0.46 SD), higher failures (+0.45 SD)
+    Outcomes (post-hoc, not used for clustering): mean G3 = 9.94, fail rate = 35.0%, Math records = 37.5%
+  Cluster 1: 724 records (69.3%)
+    Distinctive features: lower Walc (-0.47 SD), lower Dalc (-0.42 SD), lower goout (-0.31 SD), lower sex_M (-0.20 SD), lower failures (-0.20 SD)
+    Outcomes (post-hoc, not used for clustering): mean G3 = 11.96, fail rate = 16.3%, Math records = 38.0%
+
+Hierarchical (K = 3):
+  Cluster 0: 402 records (38.5%)
+    Distinctive features: higher Medu (+0.77 SD), higher Fedu (+0.70 SD), higher Mjob_teacher (+0.46 SD), lower Mjob_at_home (-0.35 SD), lower traveltime (-0.31 SD)
+    Outcomes (post-hoc, not used for clustering): mean G3 = 12.19, fail rate = 16.7%, Math records = 42.0%
+  Cluster 1: 562 records (53.8%)
+    Distinctive features: lower Medu (-0.45 SD), lower Fedu (-0.40 SD), lower Dalc (-0.30 SD), lower Mjob_teacher (-0.29 SD), lower Walc (-0.28 SD)
+    Outcomes (post-hoc, not used for clustering): mean G3 = 11.02, fail rate = 23.8%, Math records = 35.1%
+  Cluster 2: 80 records (7.7%)
+    Distinctive features: higher Dalc (+1.95 SD), higher Walc (+1.58 SD), higher sex_M (+1.02 SD), higher traveltime (+0.86 SD), higher failures (+0.85 SD)
+    Outcomes (post-hoc, not used for clustering): mean G3 = 9.31, fail rate = 36.2%, Math records = 36.2%
+
+6. Verdict
+----------
+  Best clustering algorithm: K-Means (6 of 6 decisive metric votes at K = [2, 3]).
+  Note: The best silhouette over all runs is 0.113 (< 0.25): the student profiles do not form strongly separated groups. Clusters are useful for description, but their boundaries are soft.

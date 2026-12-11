@@ -1,0 +1,84 @@
+==============================================================================
+                          OPTIMAL ALGORITHM ANALYSIS                          
+==============================================================================
+Generated: 2026-12-11 17:49:18
+Clustering and classification are judged separately. Their metrics
+measure different things and are never compared with each other.
+
+PART A - Clustering: K-Means vs Hierarchical (Ward)
+---------------------------------------------------
+  K-Means       K=2  silhouette 0.1133  Davies-Bouldin 3.0647  Calinski-Harabasz 95.52  smallest cluster 30.7%
+  Hierarchical  K=3  silhouette 0.0525  Davies-Bouldin 3.4354  Calinski-Harabasz 55.67  smallest cluster 7.7%
+
+  Same-K head-to-head:
+    K=2  Silhouette         (higher is better)  K-Means 0.1133  Hierarchical 0.0467  -> K-Means
+    K=2  Davies-Bouldin     (lower is better)  K-Means 3.0647  Hierarchical 4.0793  -> K-Means
+    K=2  Calinski-Harabasz  (higher is better)  K-Means 95.5204  Hierarchical 55.8864  -> K-Means
+    K=3  Silhouette         (higher is better)  K-Means 0.0730  Hierarchical 0.0525  -> K-Means
+    K=3  Davies-Bouldin     (lower is better)  K-Means 2.9489  Hierarchical 3.4354  -> K-Means
+    K=3  Calinski-Harabasz  (higher is better)  K-Means 86.3698  Hierarchical 55.6660  -> K-Means
+
+  Best clustering algorithm: K-Means (6 of 6 decisive metric votes at K = [2, 3]).
+  Note: The best silhouette over all runs is 0.113 (< 0.25): the student profiles do not form strongly separated groups. Clusters are useful for description, but their boundaries are soft.
+
+  Strengths and weaknesses observed:
+  * K-Means: fast, scales to large data, gives centroids that are easy to
+    describe; assumes roughly spherical clusters of similar size and
+    depends on random initialisation (controlled here with n_init=10, seed 42).
+  * Hierarchical (Ward): deterministic, the dendrogram shows the cluster
+    structure at every level; O(n^2) memory, and merges cannot be undone.
+  * Both optimise within-cluster variance, so similar results are expected.
+    Over the full K range, K-Means won 9 K values and Hierarchical 0 (ties 0).
+
+PART B - Classification: Decision Tree vs Naive Bayes
+-----------------------------------------------------
+
+  Scenario: Primary: with prior-period grades (G1, G2) (PRIMARY)
+    accuracy           DT 0.9282   NB 0.8660
+    fail_recall        DT 0.8043   NB 0.8043
+    fail_precision     DT 0.8605   NB 0.6607
+    fail_f1            DT 0.8315   NB 0.7255
+    macro_f1           DT 0.8929   NB 0.8184
+    weighted_f1        DT 0.9273   NB 0.8705
+    balanced_accuracy  DT 0.8838   NB 0.8439
+    DT confusion: missed fails 9, false alarms 6 (test Fail records: 46)
+    NB confusion: missed fails 9, false alarms 19 (test Fail records: 46)
+  Best classifier: Decision Tree - Fail recall is comparable (difference +0.000); higher macro F1 (0.074 better).
+  Confidence: strong (McNemar p = 0.0192; cross-validation agrees: True).
+  McNemar exact test: only DT correct = 20, only NB correct = 7, p = 0.0192 (significant at 0.05).
+  Metrics won (of 14): Decision Tree 13, Naive Bayes 0.
+
+  Scenario: Early warning: without G1/G2 (supporting)
+    accuracy           DT 0.6220   NB 0.7656
+    fail_recall        DT 0.7174   NB 0.5435
+    fail_precision     DT 0.3333   NB 0.4717
+    fail_f1            DT 0.4552   NB 0.5051
+    macro_f1           DT 0.5829   NB 0.6757
+    weighted_f1        DT 0.6544   NB 0.7713
+    balanced_accuracy  DT 0.6562   NB 0.6858
+    DT confusion: missed fails 13, false alarms 66 (test Fail records: 46)
+    NB confusion: missed fails 21, false alarms 28 (test Fail records: 46)
+  Result: TRADE-OFF - Decision Tree finds more failing students (+0.174 Fail recall) but has clearly lower macro F1 (-0.093), so neither dominates.
+  McNemar exact test: only DT correct = 17, only NB correct = 47, p = 0.0002 (significant at 0.05).
+  Metrics won (of 14): Decision Tree 2, Naive Bayes 12.
+
+  Strengths and weaknesses observed:
+  * Decision Tree: readable rules, handles mixed features and feature
+    interactions, supports class weighting; can overfit, so depth and
+    leaf size were tuned by cross-validation.
+  * Gaussian Naive Bayes: very fast, few parameters, stable on small data;
+    assumes independent, normally distributed features, which is violated
+    by correlated grades (G1, G2) and by 0/1 one-hot columns.
+  * The two scenarios disagree: the ranking depends on whether prior
+    grades are available, so the choice should match the use case.
+
+FINAL RECOMMENDATION
+--------------------
+  Clustering: K-Means.
+    Caveat: The best silhouette over all runs is 0.113 (< 0.25): the student profiles do not form strongly separated groups. Clusters are useful for description, but their boundaries are soft.
+  Classification: Decision Tree (strong confidence) - Fail recall is comparable (difference +0.000); higher macro F1 (0.074 better).
+  Early-warning use: no forced winner (trade-off) - Decision Tree finds more failing students (+0.174 Fail recall) but has clearly lower macro F1 (-0.093), so neither dominates.
+
+  Limitations: the test set holds about 200 records, so a difference of a
+  few students changes recall by several points; the McNemar test and the
+  cross-validation results are reported to show how stable each verdict is.

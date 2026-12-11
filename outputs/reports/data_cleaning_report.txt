@@ -1,0 +1,106 @@
+==============================================================================
+                             DATA CLEANING REPORT                             
+==============================================================================
+Generated: 2026-12-11 17:49:04
+
+1. Original data inspection
+---------------------------
+
+[Math]
+  Shape: 395 rows x 33 columns
+  Numeric columns: 16, text columns: 17
+  Total missing values: 0
+  Exact duplicate rows: 0
+
+[Portuguese]
+  Shape: 649 rows x 33 columns
+  Numeric columns: 16, text columns: 17
+  Total missing values: 0
+  Exact duplicate rows: 0
+
+  Column data types (identical in both files):
+              dtype
+  school        str
+  sex           str
+  age         int64
+  address       str
+  famsize       str
+  Pstatus       str
+  Medu        int64
+  Fedu        int64
+  Mjob          str
+  Fjob          str
+  reason        str
+  guardian      str
+  traveltime  int64
+  studytime   int64
+  failures    int64
+  schoolsup     str
+  famsup        str
+  paid          str
+  activities    str
+  nursery       str
+  higher        str
+  internet      str
+  romantic      str
+  famrel      int64
+  freetime    int64
+  goout       int64
+  Dalc        int64
+  Walc        int64
+  health      int64
+  absences    int64
+  G1          int64
+  G2          int64
+  G3          int64
+
+  Missing values per column:
+              school  sex  age  address  famsize  Pstatus  Medu  Fedu  Mjob  Fjob  reason  guardian  traveltime  studytime  failures  schoolsup  famsup  paid  activities  nursery  higher  internet  romantic  famrel  freetime  goout  Dalc  Walc  health  absences  G1  G2  G3
+  Math             0    0    0        0        0        0     0     0     0     0       0         0           0          0         0          0       0     0           0        0       0         0         0       0         0      0     0     0       0         0   0   0   0
+  Portuguese       0    0    0        0        0        0     0     0     0     0       0         0           0          0         0          0       0     0           0        0       0         0         0       0         0      0     0     0       0         0   0   0   0
+
+2. Cleaning operations
+----------------------
+
+[Math] rows before: 395, rows after: 395
+  1. Stripped whitespace in 17 text columns: 0 cells changed.
+  2. Checked numeric types: 0 non-numeric cells found (set to missing).
+  3. Checked categories against the codebook: all values valid.
+  4. Checked numeric ranges against the codebook: all values inside valid ranges.
+  5. Missing values after checks: none. Pipelines still include imputers as a safeguard.
+  6. Exact duplicate rows removed: 0.
+
+[Portuguese] rows before: 649, rows after: 649
+  1. Stripped whitespace in 17 text columns: 0 cells changed.
+  2. Checked numeric types: 0 non-numeric cells found (set to missing).
+  3. Checked categories against the codebook: all values valid.
+  4. Checked numeric ranges against the codebook: all values inside valid ranges.
+  5. Missing values after checks: none. Pipelines still include imputers as a safeguard.
+  6. Exact duplicate rows removed: 0.
+
+3. Documented anomalies (records kept)
+--------------------------------------
+
+[Math]
+  Records with final grade G3 = 0: 38 (of which G2 = 0: 13).
+  All of them have 0 absences: True; their mean G1 is 7.53.
+  Absences above the IQR fence (20.0): 15 records, max = 75.
+
+[Portuguese]
+  Records with final grade G3 = 0: 15 (of which G2 = 0: 7).
+  All of them have 0 absences: True; their mean G1 is 7.07.
+  Absences above the IQR fence (15.0): 21 records, max = 32.
+
+Interpretation:
+  * G3 = 0 combined with zero absences and non-zero earlier grades
+    most likely means the student did not sit the final evaluation
+    (e.g. dropped out). It is a genuine Fail outcome, so the records
+    are kept instead of being treated as errors.
+  * High absence counts are inside the codebook range (0-93). They are
+    kept; scaling and equal-frequency binning reduce their influence.
+
+4. Summary
+----------
+  Records removed in total: 0
+  Original files in data/ were read only and remain unchanged.
+  Cleaned copies are exported to outputs/processed_data/.

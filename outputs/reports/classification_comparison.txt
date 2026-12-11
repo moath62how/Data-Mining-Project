@@ -1,0 +1,194 @@
+==============================================================================
+           CLASSIFICATION COMPARISON: DECISION TREE vs NAIVE BAYES            
+==============================================================================
+Generated: 2026-12-11 17:49:24
+
+1. Evaluation design
+--------------------
+  Target: performance (Fail: G3 < 10, Pass: G3 >= 10)
+  Split: grouped + stratified, train 835 / test 209 records (test share 20.0%), random_state = 42.
+  A student's Math and Portuguese records are always on the same side
+  (students shared between train and test: 0).
+  Class distribution (Fail / Pass):
+    overall  Fail 22.0%  Pass 78.0%
+    train    Fail 22.0%  Pass 78.0%
+    test     Fail 22.0%  Pass 78.0%
+  Imbalance ratio Pass:Fail = 3.54:1. Handled by stratification,
+  macro-F1 model selection, and class_weight / equal-prior candidates
+  chosen by cross-validation. No oversampling; the test set is untouched.
+  Hyper-parameters tuned with grouped stratified 5-fold CV on train only.
+
+2. Scenario: Primary: with prior-period grades (G1, G2)
+-------------------------------------------------------
+  Features (33): age, failures, absences, Medu, Fedu, traveltime, studytime, famrel, freetime, goout, Dalc, Walc, health, famsize, school, sex, address, Pstatus, schoolsup, famsup, paid, activities, nursery, higher, internet, romantic, Mjob, Fjob, reason, guardian, course, G1, G2
+
+  Decision Tree - Gini vs Entropy (both tuned by CV):
+           accuracy  macro_f1  fail_recall  fail_f1  cv_macro_f1
+  gini       0.9282    0.8929       0.8043   0.8315       0.8840
+  entropy    0.9282    0.8929       0.8043   0.8315       0.8840
+  Selected criterion (by CV macro F1): gini; params {'class_weight': None, 'max_depth': 3, 'min_samples_leaf': 20}; depth 3, leaves 8
+  Naive Bayes params: {'var_smoothing': 1.0, 'priors': 'equal [0.5, 0.5]'}
+
+  Cross-validation on training set (mean +/- std):
+    Decision Tree  macro F1 0.8840 +/- 0.0376 | Fail recall 0.8041 +/- 0.0448 | accuracy 0.9210
+    Naive Bayes    macro F1 0.8207 +/- 0.0405 | Fail recall 0.7498 +/- 0.0441 | accuracy 0.8730
+
+  Test-set metrics:
+                      Decision Tree  Naive Bayes  difference (DT - NB)
+  accuracy                   0.9282       0.8660                0.0622
+  balanced_accuracy          0.8838       0.8439                0.0399
+  macro_precision            0.9031       0.8009                0.1022
+  macro_recall               0.8838       0.8439                0.0399
+  macro_f1                   0.8929       0.8184                0.0745
+  weighted_precision         0.9270       0.8794                0.0476
+  weighted_recall            0.9282       0.8660                0.0622
+  weighted_f1                0.9273       0.8705                0.0569
+  fail_precision             0.8605       0.6607                0.1998
+  fail_recall                0.8043       0.8043                0.0000
+  fail_f1                    0.8315       0.7255                0.1060
+  pass_precision             0.9458       0.9412                0.0046
+  pass_recall                0.9632       0.8834                0.0798
+  pass_f1                    0.9544       0.9114                0.0430
+
+  Decision Tree confusion matrix:
+             pred Fail  pred Pass
+  true Fail         37          9
+  true Pass          6        157
+  Misclassifications: 9 failing students predicted Pass (missed), 6 passing students predicted Fail (false alarms).
+    Math        records  81, accuracy 0.938, missed fails 1, false alarms 4
+    Portuguese  records 128, accuracy 0.922, missed fails 8, false alarms 2
+
+  Decision Tree classification report:
+                precision    recall  f1-score   support
+  
+          Fail     0.8605    0.8043    0.8315        46
+          Pass     0.9458    0.9632    0.9544       163
+  
+      accuracy                         0.9282       209
+     macro avg     0.9031    0.8838    0.8929       209
+  weighted avg     0.9270    0.9282    0.9273       209
+  
+
+  Naive Bayes confusion matrix:
+             pred Fail  pred Pass
+  true Fail         37          9
+  true Pass         19        144
+  Misclassifications: 9 failing students predicted Pass (missed), 19 passing students predicted Fail (false alarms).
+    Math        records  81, accuracy 0.852, missed fails 6, false alarms 6
+    Portuguese  records 128, accuracy 0.875, missed fails 3, false alarms 13
+
+  Naive Bayes classification report:
+                precision    recall  f1-score   support
+  
+          Fail     0.6607    0.8043    0.7255        46
+          Pass     0.9412    0.8834    0.9114       163
+  
+      accuracy                         0.8660       209
+     macro avg     0.8009    0.8439    0.8184       209
+  weighted avg     0.8794    0.8660    0.8705       209
+  
+
+  Top Decision Tree features (importance):
+    G2                     0.9718
+    course_Portuguese      0.0187
+    Dalc                   0.0092
+    freetime               0.0003
+    absences               0.0000
+    Medu                   0.0000
+    traveltime             0.0000
+    Fedu                   0.0000
+
+  PCA fitted on training data only: 29 components keep 95.0% of variance (train (835, 29), test (209, 29)).
+
+  Verdict:
+  Best classifier: Decision Tree - Fail recall is comparable (difference +0.000); higher macro F1 (0.074 better).
+  Confidence: strong (McNemar p = 0.0192; cross-validation agrees: True).
+  McNemar exact test: only DT correct = 20, only NB correct = 7, p = 0.0192 (significant at 0.05).
+  Metrics won (of 14): Decision Tree 13, Naive Bayes 0.
+
+3. Scenario: Early warning: without G1/G2
+-----------------------------------------
+  Features (31): age, failures, absences, Medu, Fedu, traveltime, studytime, famrel, freetime, goout, Dalc, Walc, health, famsize, school, sex, address, Pstatus, schoolsup, famsup, paid, activities, nursery, higher, internet, romantic, Mjob, Fjob, reason, guardian, course
+
+  Decision Tree - Gini vs Entropy (both tuned by CV):
+           accuracy  macro_f1  fail_recall  fail_f1  cv_macro_f1
+  gini       0.6220    0.5829       0.7174   0.4552       0.6761
+  entropy    0.6172    0.5816       0.7391   0.4595       0.6669
+  Selected criterion (by CV macro F1): gini; params {'class_weight': 'balanced', 'max_depth': 5, 'min_samples_leaf': 20}; depth 5, leaves 16
+  Naive Bayes params: {'var_smoothing': 0.01, 'priors': 'learned from data'}
+
+  Cross-validation on training set (mean +/- std):
+    Decision Tree  macro F1 0.6761 +/- 0.0250 | Fail recall 0.7123 +/- 0.1280 | accuracy 0.7352
+    Naive Bayes    macro F1 0.6883 +/- 0.0187 | Fail recall 0.5165 +/- 0.0504 | accuracy 0.7856
+
+  Test-set metrics:
+                      Decision Tree  Naive Bayes  difference (DT - NB)
+  accuracy                   0.6220       0.7656               -0.1435
+  balanced_accuracy          0.6562       0.6858               -0.0296
+  macro_precision            0.6076       0.6685               -0.0610
+  macro_recall               0.6562       0.6858               -0.0296
+  macro_f1                   0.5829       0.6757               -0.0928
+  weighted_precision         0.7611       0.7787               -0.0176
+  weighted_recall            0.6220       0.7656               -0.1435
+  weighted_f1                0.6544       0.7713               -0.1169
+  fail_precision             0.3333       0.4717               -0.1384
+  fail_recall                0.7174       0.5435                0.1739
+  fail_f1                    0.4552       0.5051               -0.0499
+  pass_precision             0.8818       0.8654                0.0164
+  pass_recall                0.5951       0.8282               -0.2331
+  pass_f1                    0.7106       0.8464               -0.1358
+
+  Decision Tree confusion matrix:
+             pred Fail  pred Pass
+  true Fail         33         13
+  true Pass         66         97
+  Misclassifications: 13 failing students predicted Pass (missed), 66 passing students predicted Fail (false alarms).
+    Math        records  81, accuracy 0.457, missed fails 5, false alarms 39
+    Portuguese  records 128, accuracy 0.727, missed fails 8, false alarms 27
+
+  Decision Tree classification report:
+                precision    recall  f1-score   support
+  
+          Fail     0.3333    0.7174    0.4552        46
+          Pass     0.8818    0.5951    0.7106       163
+  
+      accuracy                         0.6220       209
+     macro avg     0.6076    0.6562    0.5829       209
+  weighted avg     0.7611    0.6220    0.6544       209
+  
+
+  Naive Bayes confusion matrix:
+             pred Fail  pred Pass
+  true Fail         25         21
+  true Pass         28        135
+  Misclassifications: 21 failing students predicted Pass (missed), 28 passing students predicted Fail (false alarms).
+    Math        records  81, accuracy 0.691, missed fails 13, false alarms 12
+    Portuguese  records 128, accuracy 0.812, missed fails 8, false alarms 16
+
+  Naive Bayes classification report:
+                precision    recall  f1-score   support
+  
+          Fail     0.4717    0.5435    0.5051        46
+          Pass     0.8654    0.8282    0.8464       163
+  
+      accuracy                         0.7656       209
+     macro avg     0.6685    0.6858    0.6757       209
+  weighted avg     0.7787    0.7656    0.7713       209
+  
+
+  Top Decision Tree features (importance):
+    failures               0.3975
+    course_Portuguese      0.1529
+    higher_yes             0.1191
+    school_MS              0.0850
+    Fedu                   0.0542
+    Mjob_services          0.0361
+    paid_yes               0.0280
+    sex_M                  0.0243
+
+  PCA fitted on training data only: 28 components keep 95.1% of variance (train (835, 28), test (209, 28)).
+
+  Verdict:
+  Result: TRADE-OFF - Decision Tree finds more failing students (+0.174 Fail recall) but has clearly lower macro F1 (-0.093), so neither dominates.
+  McNemar exact test: only DT correct = 17, only NB correct = 47, p = 0.0002 (significant at 0.05).
+  Metrics won (of 14): Decision Tree 2, Naive Bayes 12.

@@ -1,0 +1,46 @@
+|--- failures <= 0.50
+|   |--- course_Portuguese <= 0.50
+|   |   |--- Mjob_services <= 0.50
+|   |   |   |--- guardian_father <= 0.50
+|   |   |   |   |--- goout <= 3.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |   |--- goout >  3.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |--- guardian_father >  0.50
+|   |   |   |   |--- paid_yes <= 0.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |   |--- paid_yes >  0.50
+|   |   |   |   |   |--- class: Pass
+|   |   |--- Mjob_services >  0.50
+|   |   |   |--- sex_M <= 0.50
+|   |   |   |   |--- class: Pass
+|   |   |   |--- sex_M >  0.50
+|   |   |   |   |--- class: Pass
+|   |--- course_Portuguese >  0.50
+|   |   |--- higher_yes <= 0.50
+|   |   |   |--- class: Fail
+|   |   |--- higher_yes >  0.50
+|   |   |   |--- school_MS <= 0.50
+|   |   |   |   |--- age <= 15.50
+|   |   |   |   |   |--- class: Pass
+|   |   |   |   |--- age >  15.50
+|   |   |   |   |   |--- class: Pass
+|   |   |   |--- school_MS >  0.50
+|   |   |   |   |--- Fedu <= 1.50
+|   |   |   |   |   |--- class: Fail
+|   |   |   |   |--- Fedu >  1.50
+|   |   |   |   |   |--- class: Pass
+|--- failures >  0.50
+|   |--- absences <= 3.50
+|   |   |--- freetime <= 3.50
+|   |   |   |--- class: Fail
+|   |   |--- freetime >  3.50
+|   |   |   |--- class: Fail
+|   |--- absences >  3.50
+|   |   |--- Fjob_services <= 0.50
+|   |   |   |--- sex_M <= 0.50
+|   |   |   |   |--- class: Fail
+|   |   |   |--- sex_M >  0.50
+|   |   |   |   |--- class: Fail
+|   |   |--- Fjob_services >  0.50
+|   |   |   |--- class: Fail
